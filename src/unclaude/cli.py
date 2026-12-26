@@ -23,7 +23,7 @@ console = Console()
 
 # Match structured co-author trailers only; ordinary message prose is not attribution.
 _CLAUDE_TRAILER = re.compile(
-    r"(?im)^Co-authored-by:\\s*Claude(?:\\s+[^<]*)?\\s*<[^>]*anthropic[^>]*>\\s*$"
+    r"(?im)^Co-authored-by:\\s*Claude(?:\\s+[^<]*)?\\s*<[^>\\r\\n]*@anthropic\\.com>\\s*$"
 )
 
 
