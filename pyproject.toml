@@ -35,7 +35,7 @@ dev = [
   "pytest-cov>=6.0,<7.0",
   "ruff>=0.9,<1.0",
   "mypy>=1.14,<2.0",
-  "build>=1.2,<2.0",
+  "build>=1.6.1,<2.0",
 ]
 
 [project.scripts]
