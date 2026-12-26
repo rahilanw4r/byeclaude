@@ -13,7 +13,7 @@ permissions:
 # Do not cancel an active matrix when another commit is pushed.
 # Queue runs for this branch so each requested verification can finish.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
