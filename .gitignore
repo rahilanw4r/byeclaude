@@ -46,3 +46,7 @@ Desktop.ini
 !.env.example
 *.pem
 *.key
+
+# Local backups
+*.bundle
+.byeclaude/
