@@ -6,6 +6,8 @@ This project is in early development. The changelog follows a simplified Keep a 
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-28
+
 ### Changed
 - Upgraded `README.md` with PyPI badges, `pipx`/`uv`/`pip` installation instructions, command reference table, and quick-start workflow.
 - Derived the GitHub API `User-Agent` header dynamically from `byeclaude.__version__`.
