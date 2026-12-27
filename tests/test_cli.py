@@ -14,7 +14,7 @@ runner = CliRunner()
 
 
 def test_version_is_defined() -> None:
-    assert __version__ == "0.1.1"
+    assert __version__ == "0.1.2"
 
 
 def test_matches_claude_coauthor_trailer() -> None:
