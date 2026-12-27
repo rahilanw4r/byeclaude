@@ -7,8 +7,8 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from unclaude import __version__
-from unclaude.cli import _CLAUDE_TRAILER, app
+from byeclaude import __version__
+from byeclaude.cli import _CLAUDE_TRAILER, app
 
 runner = CliRunner()
 
@@ -132,7 +132,7 @@ def test_cli_publish_dry_run_and_verify_github(
 
     from tests.conftest import git
 
-    from unclaude.models import GitHubStatsResult
+    from byeclaude.models import GitHubStatsResult
 
     bare = tmp_path / "remote.git"
     bare.mkdir()
@@ -152,17 +152,17 @@ def test_cli_publish_dry_run_and_verify_github(
     assert "Cancelled" in cancel.output
 
     # Test verify --github with a GitHub-style remote URL (mocked API call).
-    git(repo, "remote", "set-url", "origin", "https://github.com/example/unclaude-test.git")
+    git(repo, "remote", "set-url", "origin", "https://github.com/example/byeclaude-test.git")
     fake_result = GitHubStatsResult(
         owner="example",
-        repo="unclaude-test",
+        repo="byeclaude-test",
         status="computing",
         claude_present=None,
         contributors_count=None,
-        api_url="https://api.github.com/repos/example/unclaude-test/stats/contributors",
+        api_url="https://api.github.com/repos/example/byeclaude-test/stats/contributors",
         details="GitHub returned HTTP 202 (statistics are still being calculated).",
     )
-    with patch("unclaude.cli.check_github_contributors", return_value=fake_result):
+    with patch("byeclaude.cli.check_github_contributors", return_value=fake_result):
         ver = runner.invoke(app, ["verify", str(repo), "--github"])
     assert ver.exit_code == 0
     assert "HTTP 202" in ver.output

@@ -1,8 +1,8 @@
-# Contributing to Unclaude
+# Contributing to ByeClaude
 
 Thank you for considering a contribution.
 
-Unclaude has a deliberately narrow purpose: remove Claude co-author attribution from a GitHub repository's Contributors graph. Keep pull requests aligned with that purpose.
+ByeClaude has a deliberately narrow purpose: remove Claude co-author attribution from a GitHub repository's Contributors graph. Keep pull requests aligned with that purpose.
 
 ## Before you start
 
@@ -13,11 +13,11 @@ Unclaude has a deliberately narrow purpose: remove Claude co-author attribution 
 
 ## Development setup
 
-Unclaude targets Python 3.10+.
+ByeClaude targets Python 3.10+.
 
 ```bash
-git clone https://github.com/rahilanw4r/unclaude.git
-cd unclaude
+git clone https://github.com/rahilanw4r/byeclaude.git
+cd byeclaude
 python -m venv .venv
 ```
 
@@ -34,7 +34,7 @@ Run checks:
 pytest
 ruff check .
 ruff format --check .
-mypy src/unclaude
+mypy src/byeclaude
 ```
 
 ## Pull request expectations

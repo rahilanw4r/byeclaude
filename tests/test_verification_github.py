@@ -8,7 +8,7 @@ import urllib.error
 from typing import Any
 from unittest.mock import patch
 
-from unclaude.github import check_github_contributors, parse_github_repo_from_remote
+from byeclaude.github import check_github_contributors, parse_github_repo_from_remote
 
 
 class _FakeHTTPResponse:

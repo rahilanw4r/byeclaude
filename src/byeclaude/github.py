@@ -13,7 +13,7 @@ import re
 import urllib.error
 import urllib.request
 
-from unclaude.models import GitHubStatsResult
+from byeclaude.models import GitHubStatsResult
 
 _GITHUB_HTTPS_RE = re.compile(
     r"^https?://(?:[^@/]+@)?github\.com/(?P<owner>[^/\s]+)/(?P<repo>[^/\s]+?)(?:\.git)?/?$",
@@ -56,7 +56,7 @@ def check_github_contributors(
     api_url = f"https://api.github.com/repos/{owner}/{repo}/stats/contributors"
     headers = {
         "Accept": "application/vnd.github+json",
-        "User-Agent": "unclaude/0.1.0",
+        "User-Agent": "byeclaude/0.1.0",
     }
     effective_token = token if token is not None else get_env_token()
     if effective_token:

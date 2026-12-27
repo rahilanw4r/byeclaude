@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from unclaude.backup import compute_sha256
-from unclaude.exceptions import BackupVerificationError, GitError, RestoreError
-from unclaude.git import run_git, run_git_bytes
-from unclaude.repository import inspect_repository
+from byeclaude.backup import compute_sha256
+from byeclaude.exceptions import BackupVerificationError, GitError, RestoreError
+from byeclaude.git import run_git, run_git_bytes
+from byeclaude.repository import inspect_repository
 
 
 def _metadata_path_for(bundle_path: Path) -> Path:
@@ -100,7 +100,7 @@ def restore_backup(
 
     # Fetch objects into a temporary ref namespace so Git does not reject
     # updating the currently checked-out branch during fetch.
-    temp_prefix = "refs/unclaude-restore/"
+    temp_prefix = "refs/byeclaude-restore/"
     refspecs = [f"+{ref}:{temp_prefix}{ref}" for ref in sorted(target_refs)]
     try:
         run_git(["fetch", str(resolved_bundle), *refspecs], status.root)

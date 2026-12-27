@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Propose a focused improvement to Unclaude
+about: Propose a focused improvement to ByeClaude
 title: "[Feature]: "
 labels: enhancement
 assignees: ""
@@ -20,4 +20,4 @@ Could this change rewrite Git history, alter refs, access a remote, or affect co
 
 ## Scope
 
-How does this support Unclaude's focused purpose of removing Claude co-author attribution from GitHub Contributors graphs?
+How does this support ByeClaude's focused purpose of removing Claude co-author attribution from GitHub Contributors graphs?

@@ -7,9 +7,9 @@ from pathlib import Path
 
 from tests.conftest import git
 
-from unclaude.audit import audit_repository
-from unclaude.rewrite import execute_rewrite, plan_rewrite
-from unclaude.verification import verify_local_history
+from byeclaude.audit import audit_repository
+from byeclaude.rewrite import execute_rewrite, plan_rewrite
+from byeclaude.verification import verify_local_history
 
 
 def test_rewrite_removes_only_claude_trailer_and_preserves_metadata(

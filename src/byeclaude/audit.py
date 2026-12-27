@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from unclaude.git import run_git_bytes
-from unclaude.matcher import find_claude_trailers
-from unclaude.models import AuditReport, CommitMatch
-from unclaude.repository import inspect_repository
+from byeclaude.git import run_git_bytes
+from byeclaude.matcher import find_claude_trailers
+from byeclaude.models import AuditReport, CommitMatch
+from byeclaude.repository import inspect_repository
 
 _FORMAT = "%H%x1f%P%x1f%an%x1f%ae%x1f%aI%x1f%cn%x1f%ce%x1f%cI%x1f%B%x1e"
 
@@ -29,7 +29,7 @@ def scan_commits(repo: Path, refs: list[str] | None = None) -> tuple[int, list[C
         stderr = result.stderr.decode("utf-8", errors="replace").lower()
         if "does not have any commits yet" in stderr or "your current branch" in stderr:
             return 0, []
-        from unclaude.exceptions import GitError
+        from byeclaude.exceptions import GitError
 
         detail = result.stderr.decode("utf-8", errors="replace").strip() or "unknown Git error"
         raise GitError(f"Git command failed: {detail}", returncode=result.returncode)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unclaude.matcher import (
+from byeclaude.matcher import (
     find_claude_trailers,
     has_claude_trailer,
     strip_claude_trailers,

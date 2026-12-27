@@ -1,4 +1,4 @@
-"""Command-line entry point for Unclaude."""
+"""Command-line entry point for ByeClaude."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from unclaude import __version__
-from unclaude.audit import audit_repository
-from unclaude.exceptions import UnclaudeError
-from unclaude.github import check_github_contributors, parse_github_repo_from_remote
-from unclaude.matcher import _CLAUDE_TRAILER as _CLAUDE_TRAILER  # noqa: PLC0414
-from unclaude.output import (
+from byeclaude import __version__
+from byeclaude.audit import audit_repository
+from byeclaude.exceptions import ByeClaudeError
+from byeclaude.github import check_github_contributors, parse_github_repo_from_remote
+from byeclaude.matcher import _CLAUDE_TRAILER as _CLAUDE_TRAILER  # noqa: PLC0414
+from byeclaude.output import (
     print_audit_report,
     print_github_verification,
     print_local_verification,
@@ -22,15 +22,15 @@ from unclaude.output import (
     print_rewrite_plan,
     print_rewrite_result,
 )
-from unclaude.publishing import plan_publish, publish_refs
-from unclaude.recovery import restore_backup, verify_backup
-from unclaude.repository import inspect_repository, resolve_repository, validate_for_rewrite
-from unclaude.rewrite import execute_rewrite, plan_rewrite
-from unclaude.target import open_target
-from unclaude.verification import verify_local_history
+from byeclaude.publishing import plan_publish, publish_refs
+from byeclaude.recovery import restore_backup, verify_backup
+from byeclaude.repository import inspect_repository, resolve_repository, validate_for_rewrite
+from byeclaude.rewrite import execute_rewrite, plan_rewrite
+from byeclaude.target import open_target
+from byeclaude.verification import verify_local_history
 
 app = typer.Typer(
-    name="unclaude",
+    name="byeclaude",
     help="Audit and safely remove Claude co-author attribution from Git history.",
     no_args_is_help=True,
     add_completion=True,
@@ -59,7 +59,7 @@ def audit(
     try:
         with open_target(repository) as target:
             report = audit_repository(target.root, refs=ref)
-    except UnclaudeError as exc:
+    except ByeClaudeError as exc:
         _fail(exc)
         return
     print_audit_report(console, report)
@@ -170,17 +170,17 @@ def rewrite(
                 console.print(
                     "[yellow]Note:[/yellow] Changes were made in a temporary clone because "
                     "--publish was not specified. Backup is preserved above. Re-run with "
-                    f"`unclaude rewrite {target.display_name} --publish` to push with "
+                    f"`byeclaude rewrite {target.display_name} --publish` to push with "
                     "--force-with-lease."
                 )
-    except UnclaudeError as exc:
+    except ByeClaudeError as exc:
         _fail(exc)
         return
 
 
 @app.command()
 def restore(
-    bundle_path: Annotated[Path, typer.Argument(help="Path to an Unclaude Git bundle backup.")],
+    bundle_path: Annotated[Path, typer.Argument(help="Path to a ByeClaude Git bundle backup.")],
     repository: Annotated[
         str, typer.Argument(help="Path to the target local Git repository.")
     ] = ".",
@@ -193,7 +193,7 @@ def restore(
     try:
         repo = resolve_repository(repository)
         verify_backup(bundle_path, repo)
-    except UnclaudeError as exc:
+    except ByeClaudeError as exc:
         _fail(exc)
         return
 
@@ -210,7 +210,7 @@ def restore(
 
     try:
         restored = restore_backup(bundle_path, repo)
-    except UnclaudeError as exc:
+    except ByeClaudeError as exc:
         _fail(exc)
         return
 
@@ -251,7 +251,7 @@ def publish(
             requested_refs=ref,
             include_tags=include_tags,
         )
-    except UnclaudeError as exc:
+    except ByeClaudeError as exc:
         _fail(exc)
         return
 
@@ -273,7 +273,7 @@ def publish(
 
     try:
         result = publish_refs(plan, Path(repository))
-    except UnclaudeError as exc:
+    except ByeClaudeError as exc:
         _fail(exc)
         return
 
@@ -305,7 +305,7 @@ def verify(
     """Verify local history and optionally check GitHub contributor statistics API."""
     try:
         local_result = verify_local_history(Path(repository), refs=ref)
-    except UnclaudeError as exc:
+    except ByeClaudeError as exc:
         _fail(exc)
         return
 
@@ -314,7 +314,7 @@ def verify(
     if github:
         try:
             status = inspect_repository(Path(repository))
-        except UnclaudeError as exc:
+        except ByeClaudeError as exc:
             _fail(exc)
             return
         remote_url = status.remotes.get(remote)
@@ -337,8 +337,8 @@ def verify(
 
 @app.command()
 def version() -> None:
-    """Print the installed Unclaude version."""
-    console.print(f"Unclaude {__version__}")
+    """Print the installed ByeClaude version."""
+    console.print(f"ByeClaude {__version__}")
 
 
 @app.callback(invoke_without_command=True)
@@ -349,7 +349,7 @@ def main(
         typer.Option("--version", help="Show the installed version and exit.", is_eager=True),
     ] = None,
 ) -> None:
-    """Unclaude command-line interface."""
+    """ByeClaude command-line interface."""
     if show_version:
         version()
         raise typer.Exit()

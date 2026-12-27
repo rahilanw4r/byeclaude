@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 
-from unclaude.models import TrailerMatch
+from byeclaude.models import TrailerMatch
 
 # Matches a single structured trailer line (generic Git trailer syntax).
 _GENERIC_TRAILER_RE = re.compile(r"^[A-Za-z][A-Za-z0-9-]*:\s*.+$")

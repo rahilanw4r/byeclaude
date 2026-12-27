@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from unclaude.audit import scan_commits
-from unclaude.models import LocalVerificationResult
-from unclaude.repository import inspect_repository
+from byeclaude.audit import scan_commits
+from byeclaude.models import LocalVerificationResult
+from byeclaude.repository import inspect_repository
 
 
 def verify_local_history(

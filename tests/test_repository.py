@@ -8,13 +8,13 @@ from pathlib import Path
 import pytest
 from tests.conftest import git
 
-from unclaude.exceptions import (
+from byeclaude.exceptions import (
     DirtyWorkingTreeError,
     RepositoryError,
     ShallowRepositoryError,
 )
-from unclaude.git import redact_secrets
-from unclaude.repository import (
+from byeclaude.git import redact_secrets
+from byeclaude.repository import (
     inspect_repository,
     resolve_repository,
     sanitize_url,

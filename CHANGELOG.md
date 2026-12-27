@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Unclaude will be documented in this file.
+All notable changes to ByeClaude will be documented in this file.
 
 This project is in early development. The changelog follows a simplified Keep a Changelog structure.
 
@@ -9,7 +9,7 @@ This project is in early development. The changelog follows a simplified Keep a 
 ### Added
 - Modular package architecture: `matcher`, `models`, `exceptions`, `git`, `repository`, `target`, `audit`, `backup`, `recovery`, `rewrite`, `publishing`, `verification`, `github`, and `output`.
 - Safe `OWNER/REPO` shorthand support in `audit` and `rewrite` (clones to an isolated temporary directory and cleans up automatically), plus optional `--publish` flow with `--force-with-lease` confirmation.
-- Strict trailer-block-only matching and lossless byte-level trailer stripping (`src/unclaude/matcher.py`).
+- Strict trailer-block-only matching and lossless byte-level trailer stripping (`src/byeclaude/matcher.py`).
 - Repository inspection and safety guards blocking dirty working trees and shallow clones.
 - Pure-Python Git object-level history rewrite engine preserving file trees, authors, committers, timestamps, merge topology, unrelated trailers, non-UTF-8 encodings, and unaffected commit SHAs.
 - Verified Git bundle backup creation with SHA-256 metadata and atomic restore (including checked-out branches).
@@ -22,5 +22,5 @@ This project is in early development. The changelog follows a simplified Keep a 
 ### Fixed
 - Fixed Ruff formatting issues across the codebase.
 - Fixed `(?m)` multiline flag on `_CLAUDE_TRAILER` regex alias.
-- Fixed `unclaude --version` exit code by setting `invoke_without_command=True` on the Typer callback.
+- Fixed `byeclaude --version` exit code by setting `invoke_without_command=True` on the Typer callback.
 - Fixed restoring the currently checked-out branch by fetching bundle objects into a temporary ref namespace before atomic `git update-ref --stdin`.

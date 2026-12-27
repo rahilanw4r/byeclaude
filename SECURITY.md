@@ -2,7 +2,7 @@
 
 ## Project status
 
-Unclaude is in early development and is not yet ready for production use. Do not rely on it to rewrite important repository history until a stable release and security review are available.
+ByeClaude is in early development and is not yet ready for production use. Do not rely on it to rewrite important repository history until a stable release and security review are available.
 
 ## Reporting a vulnerability
 
@@ -12,7 +12,7 @@ Until a private security advisory process is established, contact the repository
 
 ## Security expectations
 
-Unclaude is expected to:
+ByeClaude is expected to:
 
 - never request or log GitHub tokens unnecessarily;
 - never embed credentials in command-line arguments, URLs, or logs;
