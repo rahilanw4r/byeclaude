@@ -6,6 +6,12 @@ This project is in early development. The changelog follows a simplified Keep a 
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-28
+
+### Added
+- Support for full GitHub HTTPS and SSH repository URLs in `audit` and `rewrite`.
+- Interactive prompt when a common placeholder target (such as `owner/repo` or `username/repo-name`) is passed.
+
 ## [0.1.1] - 2026-12-28
 
 ### Changed
