@@ -26,7 +26,7 @@ from byeclaude.publishing import plan_publish, publish_refs
 from byeclaude.recovery import restore_backup, verify_backup
 from byeclaude.repository import inspect_repository, resolve_repository, validate_for_rewrite
 from byeclaude.rewrite import execute_rewrite, plan_rewrite
-from byeclaude.target import open_target
+from byeclaude.target import is_placeholder_target, open_target
 from byeclaude.verification import verify_local_history
 
 app = typer.Typer(
@@ -44,6 +44,17 @@ def _fail(exc: Exception) -> None:
     raise typer.Exit(code=1) from exc
 
 
+def _resolve_target_arg(repository: str) -> str:
+    """Prompt for a real repository URL/path if a placeholder like ``owner/repo`` was passed."""
+    if not is_placeholder_target(repository):
+        return repository
+    console.print(
+        f"[yellow]'{repository}' looks like an example placeholder, not a real repository.[/yellow]"
+    )
+    entered: str = typer.prompt("Enter your GitHub repo link, OWNER/REPO, or local path")
+    return entered.strip() or repository
+
+
 @app.command()
 def audit(
     repository: Annotated[
@@ -57,7 +68,8 @@ def audit(
 ) -> None:
     """Audit reachable history without modifying anything."""
     try:
-        with open_target(repository) as target:
+        resolved = _resolve_target_arg(repository)
+        with open_target(resolved) as target:
             report = audit_repository(target.root, refs=ref)
     except ByeClaudeError as exc:
         _fail(exc)
@@ -105,7 +117,8 @@ def rewrite(
 ) -> None:
     """Remove targeted Claude co-author trailers after backup and confirmation."""
     try:
-        with open_target(repository) as target:
+        resolved = _resolve_target_arg(repository)
+        with open_target(resolved) as target:
             plan = plan_rewrite(
                 target.root,
                 requested_refs=ref,
