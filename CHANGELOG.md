@@ -6,6 +6,14 @@ This project is in early development. The changelog follows a simplified Keep a 
 
 ## [Unreleased]
 
+### Changed
+- Upgraded `README.md` with PyPI badges, `pipx`/`uv`/`pip` installation instructions, command reference table, and quick-start workflow.
+- Derived the GitHub API `User-Agent` header dynamically from `byeclaude.__version__`.
+- Enforced `mypy src/byeclaude` and `pytest --cov=byeclaude` in the CI workflow.
+- Added `*.bundle` and `.byeclaude/` to `.gitignore` to prevent committing local backups.
+
+## [0.1.0] - 2026-12-28
+
 ### Added
 - Modular package architecture: `matcher`, `models`, `exceptions`, `git`, `repository`, `target`, `audit`, `backup`, `recovery`, `rewrite`, `publishing`, `verification`, `github`, and `output`.
 - Safe `OWNER/REPO` shorthand support in `audit` and `rewrite` (clones to an isolated temporary directory and cleans up automatically), plus optional `--publish` flow with `--force-with-lease` confirmation.

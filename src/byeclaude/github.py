@@ -13,6 +13,7 @@ import re
 import urllib.error
 import urllib.request
 
+from byeclaude import __version__
 from byeclaude.models import GitHubStatsResult
 
 _GITHUB_HTTPS_RE = re.compile(
@@ -56,7 +57,7 @@ def check_github_contributors(
     api_url = f"https://api.github.com/repos/{owner}/{repo}/stats/contributors"
     headers = {
         "Accept": "application/vnd.github+json",
-        "User-Agent": "byeclaude/0.1.0",
+        "User-Agent": f"byeclaude/{__version__}",
     }
     effective_token = token if token is not None else get_env_token()
     if effective_token:

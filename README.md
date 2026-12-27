@@ -1,102 +1,89 @@
 # ByeClaude
 
-**Audit and remove Claude co-author attribution from Git history.**
+[![PyPI version](https://img.shields.io/pypi/v/byeclaude.svg)](https://pypi.org/project/byeclaude/)
+[![Python 3.10+](https://img.shields.io/pypi/pyversions/byeclaude.svg)](https://pypi.org/project/byeclaude/)
+[![CI](https://github.com/rahilanw4r/byeclaude/actions/workflows/ci.yml/badge.svg)](https://github.com/rahilanw4r/byeclaude/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-ByeClaude is an independent, open-source Python command-line tool that helps repository owners audit reachable Git history for structured Claude co-author trailers, create verified backups, safely rewrite local commit history, optionally publish rewritten refs with lease protection, and check GitHub contributor statistics honestly.
+**Safely audit and remove Claude co-author attribution from Git history.**
 
-> **Important:** Rewriting Git history changes commit IDs for modified commits and all of their descendants. Always review the dry-run output, keep the verified backup, and coordinate with collaborators before publishing rewritten history. Only use ByeClaude on repositories you own or administer.
+ByeClaude is an independent, open-source Python CLI that finds and removes structured `Co-authored-by: Claude` trailers from Git commit history — without touching ordinary commit prose, genuine authorship, file trees, or unrelated trailers.
 
-## What ByeClaude does
+> **Important:** Rewriting Git history changes commit IDs for modified commits and their descendants. Always preview with `--dry-run`, keep the verified backup, and coordinate with collaborators before publishing rewritten history. Only use ByeClaude on repositories you own or administer.
 
-- **Read-only audit (`byeclaude audit`)**: inspect repository state, refs, and reachable commit history for targeted Claude co-author trailers without modifying files or refs.
-- **Precise trailer matching**: target only structured `Co-authored-by:` trailers in the commit message trailer block referencing `Claude` (or `Claude <descriptor>`, e.g., `Claude Code`) with an exact `@anthropic.com` email address. Ordinary prose mentions of Claude, unrelated co-authors, and unrelated domains are never matched.
-- **Dry-run preview (`byeclaude rewrite --dry-run`)**: show selected refs, commits scanned, matching commits, exact trailer lines to be removed, backup directory, and what stays unchanged.
-- **Mandatory verified backup**: create and verify a complete Git bundle backup (plus JSON metadata and SHA-256 checksum) outside the working tree before any history mutation.
-- **Object-level history rewrite (`byeclaude rewrite`)**: rewrite only matching commits and their descendants using Git plumbing (`git rev-list`, `git cat-file`, `git hash-object`, atomic `git update-ref --stdin`) — no shell scripts and no `shell=True`. Preserves file trees, author and committer identities, timestamps, merge topology, unrelated trailers, non-UTF-8 encodings, and unaffected commit SHAs.
-- **Restore from backup (`byeclaude restore`)**: verify backup integrity (SHA-256 + `git bundle verify`) and restore backed-up refs atomically, including the currently checked-out branch.
-- **Optional lease-protected publish (`byeclaude publish`)**: compare local refs with live remote refs via `git ls-remote`, block concurrent remote updates, and push only selected refs using explicit `--force-with-lease=<ref>:<expected_sha>` after confirmation.
-- **Honest verification (`byeclaude verify`)**: verify local history is clean and optionally query GitHub's contributor statistics API (`--github`), distinguishing HTTP 202 (`computing`) from clean results and cached website graphs.
+---
 
-## What ByeClaude does not do
+## Install
 
-- It is not a general-purpose AI attribution remover.
-- It does not remove ordinary mentions of Claude in commit message prose.
-- It does not bypass branch protection or force-overwrite concurrent remote updates.
-- It does not accept GitHub tokens via CLI arguments (use `GITHUB_TOKEN` or `GH_TOKEN` environment variables).
-- It does not guarantee immediate updates to GitHub's cached website Contributors graph.
-
-## Status
-
-**Early development (`0.1.0`) — alpha.**
-
-Core local audit, rewrite, backup/restore, lease-protected publishing, and GitHub API verification workflows are implemented and covered by automated tests. Continue to validate carefully on a clone or with a backup before rewriting important repositories.
-
-## Requirements
-
-- Python 3.10 or newer
-- Git installed and available on `PATH`
-- Target platforms: Linux, macOS, Windows
-
-## Installation (from source)
+Recommended (isolated global CLI on Linux, macOS, and Windows):
 
 ```bash
-git clone https://github.com/rahilanw4r/byeclaude.git
-cd byeclaude
-python -m venv .venv
-
-# macOS / Linux
-source .venv/bin/activate
-
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+pipx install byeclaude
 ```
 
-## Usage
+Alternative options:
 
-```console
-# Show help and version
-byeclaude --help
-byeclaude --version
+```bash
+# Using uv
+uv tool install byeclaude
 
-# Read-only audit of a local repository or GitHub OWNER/REPO
+# Inside a virtual environment
+pip install byeclaude
+```
+
+**Requirements:** Python 3.10+ and Git on `PATH`.
+
+---
+
+## Quick start
+
+```bash
+# 1. Read-only audit (changes nothing)
+byeclaude audit rahilanw4r/my-repo
+# or inside a local clone:
 byeclaude audit
-byeclaude audit /path/to/repository
-byeclaude audit OWNER/REPO
 
-# Preview changes without modifying the repository or creating a backup
-byeclaude rewrite /path/to/repository --dry-run
-byeclaude rewrite OWNER/REPO --dry-run
+# 2. Preview exact trailer lines that would be removed
+byeclaude rewrite --dry-run
 
-# Rewrite local history after creating a verified backup and confirming interactively
-byeclaude rewrite /path/to/repository
+# 3. Rewrite locally (creates a verified backup and asks for confirmation)
+byeclaude rewrite
 
-# Rewrite and optionally publish with --force-with-lease (after separate confirmation)
-byeclaude rewrite /path/to/repository --publish
-byeclaude rewrite OWNER/REPO --publish
+# 4. Verify local history (optionally check GitHub contributor stats API)
+byeclaude verify
+byeclaude verify --github
 
-# Limit scope to specific refs or include tags
-byeclaude rewrite /path/to/repository --ref main --include-tags
-
-# Verify local history (and optionally query GitHub contributor statistics API)
-byeclaude verify /path/to/repository
-byeclaude verify /path/to/repository --github
-
-# Preview and optionally publish rewritten refs with --force-with-lease
-byeclaude publish /path/to/repository --dry-run
-byeclaude publish /path/to/repository --remote origin
-
-# Restore repository refs from a verified backup bundle
-byeclaude restore /path/to/backup.bundle /path/to/repository
+# 5. Publish rewritten refs safely with --force-with-lease
+byeclaude publish --dry-run
+byeclaude publish
 ```
+
+You can also run a full confirmed rewrite and lease-protected publish in one command:
+
+```bash
+byeclaude rewrite owner/repo --publish
+```
+
+---
+
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `byeclaude audit [TARGET]` | Read-only scan of reachable history (local path or `OWNER/REPO`). |
+| `byeclaude rewrite [TARGET]` | Remove matching trailers after a verified backup and confirmation. Supports `--dry-run`, `--ref`, `--include-tags`, `--backup-dir`, `--publish`, `--remote`, and `--yes`. |
+| `byeclaude verify [TARGET]` | Verify local history is clean. Add `--github` to query GitHub's contributor statistics API using `GITHUB_TOKEN` / `GH_TOKEN`. |
+| `byeclaude publish [TARGET]` | Push rewritten refs using explicit `--force-with-lease` after checking live remote state with `git ls-remote`. Supports `--dry-run`, `--ref`, `--include-tags`, `--remote`, and `--yes`. |
+| `byeclaude restore BUNDLE [REPO]` | Verify a backup bundle (SHA-256 + `git bundle verify`) and restore refs atomically, including the checked-out branch. |
+| `byeclaude version` | Print the installed ByeClaude version. |
+
+---
 
 ## Matching policy
 
-Only lines inside a commit message's **trailer block** (the final paragraph of `Key: Value` lines) are evaluated:
+ByeClaude inspects **only the trailer block** of a commit message (the final paragraph of `Key: Value` lines). Ordinary prose is never modified.
 
-| Example | Matched? |
+| Commit message line | Matched? |
 | --- | --- |
 | `Co-authored-by: Claude <noreply@anthropic.com>` | Yes |
 | `Co-authored-by: Claude Code <noreply@anthropic.com>` | Yes |
@@ -107,25 +94,50 @@ Only lines inside a commit message's **trailer block** (the final paragraph of `
 | `Co-authored-by: Claude <claude@evil.anthropic.com>` | No |
 | `Co-authored-by: ClaudeBot <noreply@anthropic.com>` | No |
 
-## Safety and recovery model
+---
 
-- Refuses destructive operations on dirty working trees and shallow clones.
-- Uses argument lists with `subprocess.run` — never `shell=True`.
-- Redacts embedded URL credentials (`https://user:token@...`) in output and errors.
-- Always creates and verifies a Git bundle backup in `~/.byeclaude/backups/<repo>/` (or `--backup-dir`) before rewriting. Backups are never deleted automatically.
-- Updates refs atomically with old-SHA verification (`git update-ref --stdin`).
-- Requires explicit confirmation (`default=False`) for rewriting, restoring, and publishing.
-- Uses `--force-with-lease` on remote pushes and never deletes unrelated remote refs.
+## Safety & recovery
 
-To recover from any rewrite, run:
+- **Object-level rewrite engine:** Uses Git plumbing (`git rev-list`, `git cat-file`, `git hash-object`, atomic `git update-ref --stdin`) — no shell scripts and never `shell=True`.
+- **Preserves what matters:** File contents, file trees, author and committer identities, timestamps, merge topology, unrelated trailers, non-UTF-8 commit messages, and unaffected commit SHAs.
+- **Safety guards:** Refuses destructive operations on dirty working trees and shallow clones. Blocks remote pushes when concurrent collaborator updates are detected.
+- **Mandatory verified backup:** Every rewrite creates a full Git bundle plus SHA-256 metadata in `~/.byeclaude/backups/<repo>/` (or `--backup-dir`) before touching any ref. Backups are never deleted automatically.
+- **Explicit confirmation:** Rewriting, restoring, and publishing all default to **No**.
+- **No secret handling:** Uses your existing Git credentials (SSH, Credential Manager, `gh`, keychain). Optional GitHub API checks read `GITHUB_TOKEN` / `GH_TOKEN` from the environment only — never from CLI flags. Embedded URL credentials are redacted in output and errors.
 
-```console
+To revert a rewrite at any time:
+
+```bash
 byeclaude restore /path/to/backup.bundle /path/to/repository
 ```
 
-## Development and testing
+---
+
+## GitHub Contributors graph note
+
+Removing `Co-authored-by: Claude` from commit history and force-pushing does **not** guarantee `@claude` disappears from GitHub's website immediately. GitHub caches and asynchronously recalculates contributor statistics.
+
+ByeClaude never renames your default branch or bypasses branch protection. `byeclaude verify --github` honestly reports whether the API is `clean`, `claude_present`, or still `computing` (HTTP 202).
+
+---
+
+## What ByeClaude is not
+
+- Not a general-purpose AI attribution remover.
+- Not a prose scrubber for mentions of Claude in commit messages.
+- Not a tool that bypasses branch protection or silently overwrites collaborators' work.
+
+---
+
+## Development
 
 ```bash
+git clone https://github.com/rahilanw4r/byeclaude.git
+cd byeclaude
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+
 python -m ruff format --check .
 python -m ruff check .
 python -m mypy src/byeclaude
@@ -133,8 +145,12 @@ python -m pytest --cov=byeclaude
 python -m build
 ```
 
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+To report a security issue, see [SECURITY.md](SECURITY.md).
+For release history, see [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
-ByeClaude is distributed under the MIT License. See [LICENSE](LICENSE).
+MIT License — see [LICENSE](LICENSE).
 
 ByeClaude is an independent implementation and is not a fork of Declaude.
