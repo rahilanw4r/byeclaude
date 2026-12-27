@@ -7,15 +7,15 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from unclaude import __version__
-from unclaude.exceptions import BackupError, BackupVerificationError, GitError
-from unclaude.git import run_git
-from unclaude.models import BackupInfo
+from byeclaude import __version__
+from byeclaude.exceptions import BackupError, BackupVerificationError, GitError
+from byeclaude.git import run_git
+from byeclaude.models import BackupInfo
 
 
 def default_backup_dir(repo_root: Path) -> Path:
     """Return the default backup directory outside the repository working tree."""
-    return Path.home() / ".unclaude" / "backups" / repo_root.name
+    return Path.home() / ".byeclaude" / "backups" / repo_root.name
 
 
 def compute_sha256(path: Path) -> str:
@@ -113,7 +113,7 @@ def create_backup(
     sha256 = compute_sha256(bundle_path)
 
     metadata = {
-        "unclaude_version": __version__,
+        "byeclaude_version": __version__,
         "created_at": created_at,
         "repository_root": str(repo),
         "bundle_file": bundle_path.name,

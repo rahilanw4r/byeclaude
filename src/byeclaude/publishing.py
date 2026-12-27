@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from unclaude.exceptions import GitError, PublishError, RepositoryError
-from unclaude.git import redact_secrets, run_git
-from unclaude.models import PublishPlan, PublishResult, RemoteRefComparison
-from unclaude.repository import inspect_repository, select_local_refs
+from byeclaude.exceptions import GitError, PublishError, RepositoryError
+from byeclaude.git import redact_secrets, run_git
+from byeclaude.models import PublishPlan, PublishResult, RemoteRefComparison
+from byeclaude.repository import inspect_repository, select_local_refs
 
 
 def _list_remote_refs(repo: Path, remote: str) -> dict[str, str]:

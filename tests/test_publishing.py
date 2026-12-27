@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 from tests.conftest import git
 
-from unclaude.exceptions import PublishError, RepositoryError
-from unclaude.publishing import plan_publish, publish_refs
-from unclaude.rewrite import execute_rewrite, plan_rewrite
+from byeclaude.exceptions import PublishError, RepositoryError
+from byeclaude.publishing import plan_publish, publish_refs
+from byeclaude.rewrite import execute_rewrite, plan_rewrite
 
 
 def _setup_remote_and_clone(

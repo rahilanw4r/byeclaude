@@ -8,12 +8,12 @@ from unittest.mock import patch
 
 import pytest
 
-from unclaude.exceptions import RepositoryError
-from unclaude.target import open_target, parse_owner_repo
+from byeclaude.exceptions import RepositoryError
+from byeclaude.target import open_target, parse_owner_repo
 
 
 def test_parse_owner_repo_valid_shorthand() -> None:
-    assert parse_owner_repo("rahilanw4r/unclaude") == ("rahilanw4r", "unclaude")
+    assert parse_owner_repo("rahilanw4r/byeclaude") == ("rahilanw4r", "byeclaude")
     assert parse_owner_repo("org-name/my_repo.py") == ("org-name", "my_repo.py")
     assert parse_owner_repo("owner/repo.git") == ("owner", "repo")
 
@@ -60,7 +60,7 @@ def test_open_target_owner_repo_clones_and_cleans_up(
         return source.resolve()
 
     with (
-        patch("unclaude.target._clone_github_repo", side_effect=_fake_clone),
+        patch("byeclaude.target._clone_github_repo", side_effect=_fake_clone),
         open_target("example/demo") as target,
     ):
         captured_root = target.root

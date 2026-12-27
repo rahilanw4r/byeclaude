@@ -1,4 +1,4 @@
-"""Data models used across Unclaude."""
+"""Data models used across ByeClaude."""
 
 from __future__ import annotations
 

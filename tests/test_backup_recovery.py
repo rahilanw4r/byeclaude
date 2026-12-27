@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 from tests.conftest import git
 
-from unclaude.audit import audit_repository
-from unclaude.backup import create_backup
-from unclaude.exceptions import BackupVerificationError, RestoreError
-from unclaude.recovery import restore_backup, verify_backup
-from unclaude.rewrite import execute_rewrite, plan_rewrite
+from byeclaude.audit import audit_repository
+from byeclaude.backup import create_backup
+from byeclaude.exceptions import BackupVerificationError, RestoreError
+from byeclaude.recovery import restore_backup, verify_backup
+from byeclaude.rewrite import execute_rewrite, plan_rewrite
 
 
 def test_backup_and_restore_reproduces_original_history(

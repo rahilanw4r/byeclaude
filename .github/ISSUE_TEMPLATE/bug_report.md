@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible problem with Unclaude
+about: Report a reproducible problem with ByeClaude
 title: "[Bug]: "
 labels: bug
 assignees: ""
@@ -8,7 +8,7 @@ assignees: ""
 
 ## Environment
 
-- Unclaude version:
+- ByeClaude version:
 - Operating system:
 - Python version:
 - Git version:

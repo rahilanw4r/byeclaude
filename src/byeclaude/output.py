@@ -1,11 +1,11 @@
-"""Rich terminal presentation helpers for Unclaude."""
+"""Rich terminal presentation helpers for ByeClaude."""
 
 from __future__ import annotations
 
 from rich.console import Console
 from rich.table import Table
 
-from unclaude.models import (
+from byeclaude.models import (
     AuditReport,
     BackupInfo,
     GitHubStatsResult,
@@ -96,7 +96,7 @@ def print_backup_info(console: Console, backup: BackupInfo) -> None:
     console.print(f"[dim]SHA-256:[/dim] {backup.sha256}")
     console.print(
         "[dim]Restore command:[/dim] "
-        f"unclaude restore {backup.bundle_path} {backup.repository_root}"
+        f"byeclaude restore {backup.bundle_path} {backup.repository_root}"
     )
 
 

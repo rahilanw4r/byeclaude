@@ -21,13 +21,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from unclaude.audit import scan_commits
-from unclaude.backup import create_backup, default_backup_dir
-from unclaude.exceptions import GitError, RewriteError
-from unclaude.git import run_git, run_git_bytes
-from unclaude.matcher import strip_claude_trailers_bytes
-from unclaude.models import RefUpdate, RewritePlan, RewriteResult
-from unclaude.repository import inspect_repository, select_local_refs, validate_for_rewrite
+from byeclaude.audit import scan_commits
+from byeclaude.backup import create_backup, default_backup_dir
+from byeclaude.exceptions import GitError, RewriteError
+from byeclaude.git import run_git, run_git_bytes
+from byeclaude.matcher import strip_claude_trailers_bytes
+from byeclaude.models import RefUpdate, RewritePlan, RewriteResult
+from byeclaude.repository import inspect_repository, select_local_refs, validate_for_rewrite
 
 
 def _split_commit_object(raw: bytes) -> tuple[list[tuple[bytes, bytes]], bytes]:

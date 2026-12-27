@@ -10,9 +10,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from unclaude.exceptions import GitError, RepositoryError
-from unclaude.git import redact_secrets, run_git
-from unclaude.repository import resolve_repository
+from byeclaude.exceptions import GitError, RepositoryError
+from byeclaude.git import redact_secrets, run_git
+from byeclaude.repository import resolve_repository
 
 # Strict GitHub OWNER/REPO syntax (no shell metacharacters, traversal, or URLs).
 _OWNER_REPO_RE = re.compile(
@@ -81,7 +81,7 @@ def open_target(target: str) -> Iterator[ResolvedTarget]:
         return
 
     owner, repo = slug
-    temp_dir = Path(tempfile.mkdtemp(prefix=f"unclaude-{owner}-{repo}-"))
+    temp_dir = Path(tempfile.mkdtemp(prefix=f"byeclaude-{owner}-{repo}-"))
     clone_path = temp_dir / repo
     try:
         root = _clone_github_repo(owner, repo, clone_path)

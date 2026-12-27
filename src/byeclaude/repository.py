@@ -5,14 +5,14 @@ from __future__ import annotations
 import platform
 from pathlib import Path
 
-from unclaude.exceptions import (
+from byeclaude.exceptions import (
     DirtyWorkingTreeError,
     GitError,
     RepositoryError,
     ShallowRepositoryError,
 )
-from unclaude.git import get_git_version, redact_secrets, run_git
-from unclaude.models import RefInfo, RepositoryStatus
+from byeclaude.git import get_git_version, redact_secrets, run_git
+from byeclaude.models import RefInfo, RepositoryStatus
 
 
 def sanitize_url(url: str) -> str:

@@ -3,7 +3,7 @@ requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [project]
-name = "unclaude"
+name = "byeclaude"
 version = "0.1.0"
 description = "Audit and remove Claude co-author attribution from Git history."
 readme = "README.md"
@@ -39,15 +39,15 @@ dev = [
 ]
 
 [project.scripts]
-unclaude = "unclaude.cli:app"
+byeclaude = "byeclaude.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/rahilanw4r/unclaude"
-Repository = "https://github.com/rahilanw4r/unclaude"
-Issues = "https://github.com/rahilanw4r/unclaude/issues"
+Homepage = "https://github.com/rahilanw4r/byeclaude"
+Repository = "https://github.com/rahilanw4r/byeclaude"
+Issues = "https://github.com/rahilanw4r/byeclaude/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/unclaude"]
+packages = ["src/byeclaude"]
 
 [tool.ruff]
 line-length = 100
@@ -63,7 +63,7 @@ addopts = "-ra --strict-markers"
 
 [tool.coverage.run]
 branch = true
-source = ["unclaude"]
+source = ["byeclaude"]
 
 [tool.coverage.report]
 show_missing = true
@@ -73,4 +73,4 @@ fail_under = 80
 [tool.mypy]
 python_version = "3.10"
 strict = true
-files = ["src/unclaude"]
+files = ["src/byeclaude"]

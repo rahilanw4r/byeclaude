@@ -7,7 +7,7 @@ import subprocess
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from unclaude.exceptions import GitError, GitNotFoundError
+from byeclaude.exceptions import GitError, GitNotFoundError
 
 # Matches URL userinfo credentials such as https://user:token@github.com/...
 _CREDENTIAL_URL_RE = re.compile(r"(https?://)([^/@\s]+@)", re.IGNORECASE)
