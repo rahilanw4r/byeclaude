@@ -1,5 +1,16 @@
+"""CLI tests covering original trailer checks and end-to-end commands."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+
+from typer.testing import CliRunner
+
 from unclaude import __version__
-from unclaude.cli import _CLAUDE_TRAILER
+from unclaude.cli import _CLAUDE_TRAILER, app
+
+runner = CliRunner()
 
 
 def test_version_is_defined() -> None:
@@ -34,3 +45,124 @@ def test_does_not_match_unrelated_coauthor() -> None:
 def test_does_not_match_anthropic_substring_in_unrelated_domain() -> None:
     message = "Co-authored-by: Claude <claude@not-anthropic.com>"
     assert not _CLAUDE_TRAILER.search(message)
+
+
+def test_cli_version_command_and_flag() -> None:
+    r1 = runner.invoke(app, ["version"])
+    assert r1.exit_code == 0
+    assert __version__ in r1.output
+
+    r2 = runner.invoke(app, ["--version"])
+    assert r2.exit_code == 0
+    assert __version__ in r2.output
+
+
+def test_cli_audit_rewrite_verify_and_restore_flow(
+    make_repo: Callable[[str], Path],
+    commit_file: Callable[..., str],
+    tmp_path: Path,
+) -> None:
+    repo = make_repo("cli-flow")
+    commit_file(repo, "a.txt", "1\n", "Init")
+    commit_file(
+        repo,
+        "b.txt",
+        "2\n",
+        "Add feature\n\nCo-authored-by: Claude <noreply@anthropic.com>\n",
+    )
+    backup_dir = tmp_path / "backups"
+
+    audit_res = runner.invoke(app, ["audit", str(repo)])
+    assert audit_res.exit_code == 0
+    assert "Found 1 matching commit" in audit_res.output
+
+    # Dry-run never mutates or creates backups.
+    dry_res = runner.invoke(
+        app, ["rewrite", str(repo), "--dry-run", "--backup-dir", str(backup_dir)]
+    )
+    assert dry_res.exit_code == 0
+    assert "Dry run complete" in dry_res.output
+    assert not backup_dir.exists()
+
+    # Interactive cancellation (default N) leaves repo untouched.
+    cancel_res = runner.invoke(
+        app,
+        ["rewrite", str(repo), "--backup-dir", str(backup_dir)],
+        input="n\n",
+    )
+    assert cancel_res.exit_code == 0
+    assert "Cancelled" in cancel_res.output
+
+    # Confirmed rewrite removes the trailer and creates a verified backup.
+    rw_res = runner.invoke(
+        app,
+        ["rewrite", str(repo), "--yes", "--backup-dir", str(backup_dir)],
+    )
+    assert rw_res.exit_code == 0
+    assert "Rewrote 1 commit" in rw_res.output
+    bundles = list(backup_dir.glob("*.bundle"))
+    assert len(bundles) == 1
+
+    verify_res = runner.invoke(app, ["verify", str(repo)])
+    assert verify_res.exit_code == 0
+    assert "Local history clean" in verify_res.output
+
+    # Restore reproduces original matching commit.
+    restore_res = runner.invoke(app, ["restore", str(bundles[0]), str(repo), "--yes"])
+    assert restore_res.exit_code == 0
+    assert "Restored" in restore_res.output
+
+    audit_after = runner.invoke(app, ["audit", str(repo)])
+    assert audit_after.exit_code == 0
+    assert "Found 1 matching commit" in audit_after.output
+
+
+def test_cli_audit_invalid_repo_exits_nonzero(tmp_path: Path) -> None:
+    res = runner.invoke(app, ["audit", str(tmp_path / "missing")])
+    assert res.exit_code == 1
+    assert "Error:" in res.output
+
+
+def test_cli_publish_dry_run_and_verify_github(
+    make_repo: Callable[[str], Path],
+    commit_file: Callable[..., str],
+    tmp_path: Path,
+) -> None:
+    from unittest.mock import patch
+
+    from tests.conftest import git
+
+    from unclaude.models import GitHubStatsResult
+
+    bare = tmp_path / "remote.git"
+    bare.mkdir()
+    git(bare, "init", "--bare", "-b", "main")
+
+    repo = make_repo("cli-pub")
+    commit_file(repo, "a.txt", "1\n", "Init")
+    git(repo, "remote", "add", "origin", str(bare))
+    git(repo, "push", "-u", "origin", "main")
+
+    dry = runner.invoke(app, ["publish", str(repo), "--dry-run"])
+    assert dry.exit_code == 0
+    assert "Dry run complete" in dry.output
+
+    cancel = runner.invoke(app, ["publish", str(repo)], input="n\n")
+    assert cancel.exit_code == 0
+    assert "Cancelled" in cancel.output
+
+    # Test verify --github with a GitHub-style remote URL (mocked API call).
+    git(repo, "remote", "set-url", "origin", "https://github.com/example/unclaude-test.git")
+    fake_result = GitHubStatsResult(
+        owner="example",
+        repo="unclaude-test",
+        status="computing",
+        claude_present=None,
+        contributors_count=None,
+        api_url="https://api.github.com/repos/example/unclaude-test/stats/contributors",
+        details="GitHub returned HTTP 202 (statistics are still being calculated).",
+    )
+    with patch("unclaude.cli.check_github_contributors", return_value=fake_result):
+        ver = runner.invoke(app, ["verify", str(repo), "--github"])
+    assert ver.exit_code == 0
+    assert "HTTP 202" in ver.output
