@@ -123,6 +123,18 @@ def test_cli_audit_invalid_repo_exits_nonzero(tmp_path: Path) -> None:
     assert "Error:" in res.output
 
 
+def test_cli_placeholder_prompts_for_real_repo(
+    make_repo: Callable[[str], Path],
+    commit_file: Callable[..., str],
+) -> None:
+    repo = make_repo("prompted-repo")
+    commit_file(repo, "a.txt", "1\n", "Init")
+    res = runner.invoke(app, ["audit", "owner/repo"], input=f"{repo}\n")
+    assert res.exit_code == 0
+    assert "placeholder" in res.output.lower()
+    assert "No matching Claude co-author trailers found" in res.output
+
+
 def test_cli_publish_dry_run_and_verify_github(
     make_repo: Callable[[str], Path],
     commit_file: Callable[..., str],

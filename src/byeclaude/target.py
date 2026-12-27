@@ -12,6 +12,7 @@ from pathlib import Path
 
 from byeclaude.exceptions import GitError, RepositoryError
 from byeclaude.git import redact_secrets, run_git
+from byeclaude.github import parse_github_repo_from_remote
 from byeclaude.repository import resolve_repository
 
 # Strict GitHub OWNER/REPO syntax (no shell metacharacters, traversal, or URLs).
@@ -19,6 +20,10 @@ _OWNER_REPO_RE = re.compile(
     r"^(?P<owner>[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)"
     r"/(?P<repo>[A-Za-z0-9._-]+)$"
 )
+
+# Common documentation placeholder names users sometimes copy-paste literally.
+_PLACEHOLDER_OWNERS = frozenset({"owner", "username", "user", "you", "your-username", "org"})
+_PLACEHOLDER_REPOS = frozenset({"repo", "repo-name", "repository", "my-repo", "your-repo"})
 
 
 @dataclass(frozen=True)
@@ -32,10 +37,10 @@ class ResolvedTarget:
 
 
 def parse_owner_repo(value: str) -> tuple[str, str] | None:
-    """Return ``(owner, repo)`` if ``value`` is valid GitHub ``OWNER/REPO`` shorthand.
+    """Return ``(owner, repo)`` for ``OWNER/REPO`` shorthand or a full GitHub URL.
 
-    Returns ``None`` if ``value`` is a local filesystem path or does not match the
-    strict ``OWNER/REPO`` pattern. Rejects traversal segments such as ``.`` or ``..``.
+    Returns ``None`` if ``value`` is a local filesystem path or does not match a
+    valid GitHub target. Rejects traversal segments such as ``.`` or ``..``.
     """
     cleaned = value.strip()
     # If it already exists locally, treat it as a local path rather than GitHub shorthand.
@@ -43,6 +48,12 @@ def parse_owner_repo(value: str) -> tuple[str, str] | None:
         return None
     if cleaned.startswith((".", "/", "~")) or "\\" in cleaned:
         return None
+
+    # Accept full GitHub HTTPS or SSH URLs directly.
+    from_url = parse_github_repo_from_remote(cleaned)
+    if from_url is not None:
+        return from_url
+
     match = _OWNER_REPO_RE.match(cleaned)
     if not match:
         return None
@@ -53,6 +64,15 @@ def parse_owner_repo(value: str) -> tuple[str, str] | None:
         if not repo or repo in (".", ".."):
             return None
     return owner, repo
+
+
+def is_placeholder_target(value: str) -> bool:
+    """Return True when ``value`` looks like a copy-pasted example placeholder."""
+    slug = parse_owner_repo(value)
+    if slug is None:
+        return False
+    owner, repo = slug
+    return owner.lower() in _PLACEHOLDER_OWNERS and repo.lower() in _PLACEHOLDER_REPOS
 
 
 def _clone_github_repo(owner: str, repo: str, destination: Path) -> Path:
