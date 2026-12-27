@@ -7,12 +7,12 @@ def test_version_is_defined() -> None:
 
 
 def test_matches_claude_coauthor_trailer() -> None:
-    message = "Fix parser\\n\\nCo-authored-by: Claude <noreply@anthropic.com>"
+    message = "Fix parser\n\nCo-authored-by: Claude <noreply@anthropic.com>"
     assert _CLAUDE_TRAILER.search(message)
 
 
 def test_matches_claude_code_display_name() -> None:
-    message = "Fix parser\\n\\nCo-authored-by: Claude Code <noreply@anthropic.com>"
+    message = "Fix parser\n\nCo-authored-by: Claude Code <noreply@anthropic.com>"
     assert _CLAUDE_TRAILER.search(message)
 
 
