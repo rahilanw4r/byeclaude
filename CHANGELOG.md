@@ -6,6 +6,11 @@ This project is in early development. The changelog follows a simplified Keep a 
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-28
+
+### Fixed
+- Fixed annotated tag rewriting when `--include-tags` is used: previously `_resolve_ref_updates` looked up the tag object SHA instead of recreating the tag object targeting the rewritten commit, leaving annotated tags pointing at the original dirty commits.
+
 ## [0.1.2] - 2026-12-28
 
 ### Added
