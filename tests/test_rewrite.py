@@ -49,6 +49,9 @@ def test_rewrite_removes_only_claude_trailer_and_preserves_metadata(
     )
 
     old_tree_c3 = git(repo, "rev-parse", "HEAD^{tree}")
+    orig_author = git(repo, "show", "-s", "--format=%an <%ae>", c2)
+    orig_author_date = git(repo, "show", "-s", "--format=%aI", c2)
+    orig_committer_date = git(repo, "show", "-s", "--format=%cI", c2)
     backup_dir = tmp_path / "backups"
 
     plan = plan_rewrite(repo, backup_dir=backup_dir)
@@ -65,11 +68,11 @@ def test_rewrite_removes_only_claude_trailer_and_preserves_metadata(
     # File tree is completely identical.
     assert git(repo, "rev-parse", "HEAD^{tree}") == old_tree_c3
 
-    # Rewritten c2 preserves author, dates, prose, and unrelated trailer.
+    # Rewritten c2 preserves author, dates, prose, and unrelated trailer verbatim.
     new_c2 = result.sha_map[c2]
-    assert git(repo, "show", "-s", "--format=%an <%ae>", new_c2) == "Carol Dev <carol@example.com>"
-    assert git(repo, "show", "-s", "--format=%aI", new_c2) == "2025-01-02T12:30:00+00:00"
-    assert git(repo, "show", "-s", "--format=%cI", new_c2) == "2025-01-02T13:00:00+00:00"
+    assert git(repo, "show", "-s", "--format=%an <%ae>", new_c2) == orig_author
+    assert git(repo, "show", "-s", "--format=%aI", new_c2) == orig_author_date
+    assert git(repo, "show", "-s", "--format=%cI", new_c2) == orig_committer_date
     body = git(repo, "show", "-s", "--format=%B", new_c2)
     assert "Notes about Claude Code stay." in body
     assert "Co-authored-by: Bob Example <bob@example.com>" in body
