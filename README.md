@@ -39,9 +39,10 @@ pip install byeclaude
 
 ```bash
 # 1. Read-only audit (changes nothing)
-byeclaude audit rahilanw4r/my-repo
-# or inside a local clone:
-byeclaude audit
+#    Accepts a local path, OWNER/REPO, or a full GitHub HTTPS/SSH URL
+byeclaude audit https://github.com/OWNER/REPO
+byeclaude audit OWNER/REPO
+byeclaude audit                  # inside a local clone
 
 # 2. Preview exact trailer lines that would be removed
 byeclaude rewrite --dry-run
@@ -61,8 +62,10 @@ byeclaude publish
 You can also run a full confirmed rewrite and lease-protected publish in one command:
 
 ```bash
-byeclaude rewrite owner/repo --publish
+byeclaude rewrite https://github.com/OWNER/REPO --publish
 ```
+
+> **Tip:** If you accidentally copy-paste a placeholder like `owner/repo` or `username/repo-name`, ByeClaude detects it and prompts you for your real repository link.
 
 ---
 
@@ -70,8 +73,8 @@ byeclaude rewrite owner/repo --publish
 
 | Command | Description |
 | --- | --- |
-| `byeclaude audit [TARGET]` | Read-only scan of reachable history (local path or `OWNER/REPO`). |
-| `byeclaude rewrite [TARGET]` | Remove matching trailers after a verified backup and confirmation. Supports `--dry-run`, `--ref`, `--include-tags`, `--backup-dir`, `--publish`, `--remote`, and `--yes`. |
+| `byeclaude audit [TARGET]` | Read-only scan of reachable history (local path, `OWNER/REPO`, or GitHub HTTPS/SSH URL). |
+| `byeclaude rewrite [TARGET]` | Remove matching trailers after a verified backup and confirmation (local path, `OWNER/REPO`, or GitHub URL). Supports `--dry-run`, `--ref`, `--include-tags`, `--backup-dir`, `--publish`, `--remote`, and `--yes`. |
 | `byeclaude verify [TARGET]` | Verify local history is clean. Add `--github` to query GitHub's contributor statistics API using `GITHUB_TOKEN` / `GH_TOKEN`. |
 | `byeclaude publish [TARGET]` | Push rewritten refs using explicit `--force-with-lease` after checking live remote state with `git ls-remote`. Supports `--dry-run`, `--ref`, `--include-tags`, `--remote`, and `--yes`. |
 | `byeclaude restore BUNDLE [REPO]` | Verify a backup bundle (SHA-256 + `git bundle verify`) and restore refs atomically, including the checked-out branch. |
