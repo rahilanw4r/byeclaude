@@ -153,14 +153,55 @@ def _rewrite_commit_objects(repo: Path, refs: list[str]) -> tuple[dict[str, str]
     return sha_map, directly_modified
 
 
+def _rewrite_tag_object(repo: Path, old_tag_sha: str, sha_map: dict[str, str]) -> str:
+    """Recreate an annotated tag object pointing at its rewritten target commit.
+
+    Returns ``old_tag_sha`` unchanged if the target object was not rewritten.
+    """
+    raw_tag = run_git_bytes(["cat-file", "tag", old_tag_sha], repo).stdout
+    header_part, sep, message = raw_tag.partition(b"\n\n")
+    headers = _parse_headers(header_part) if sep else _parse_headers(raw_tag)
+
+    target_changed = False
+    new_headers: list[tuple[bytes, bytes]] = []
+    for key, value in headers:
+        if key == b"object":
+            old_target = value.decode("ascii").strip()
+            new_target = sha_map.get(old_target, old_target)
+            if new_target != old_target:
+                target_changed = True
+            new_headers.append((key, new_target.encode("ascii")))
+        else:
+            new_headers.append((key, value))
+
+    if not target_changed:
+        return old_tag_sha
+
+    # Strip trailing PGP signature block if present since target SHA changed.
+    if b"-----BEGIN PGP SIGNATURE-----" in message:
+        message = message.split(b"-----BEGIN PGP SIGNATURE-----", 1)[0]
+
+    new_payload = _serialize_commit_object(new_headers, message)
+    new_sha_bytes = run_git_bytes(
+        ["hash-object", "-t", "tag", "-w", "--stdin"],
+        repo,
+        input_bytes=new_payload,
+    ).stdout
+    return new_sha_bytes.decode("ascii").strip()
+
+
 def _resolve_ref_updates(
     repo: Path, refs: list[str], sha_map: dict[str, str]
 ) -> tuple[RefUpdate, ...]:
-    """Compute ref updates for ``refs`` using ``sha_map``."""
+    """Compute ref updates for branches, lightweight tags, and annotated tags."""
     updates: list[RefUpdate] = []
     for ref in refs:
         old_sha = run_git(["rev-parse", "--verify", ref], repo)
-        new_sha = sha_map.get(old_sha, old_sha)
+        obj_type = run_git(["cat-file", "-t", old_sha], repo)
+        if obj_type == "tag":
+            new_sha = _rewrite_tag_object(repo, old_sha, sha_map)
+        else:
+            new_sha = sha_map.get(old_sha, old_sha)
         if new_sha != old_sha:
             updates.append(RefUpdate(ref=ref, old_sha=old_sha, new_sha=new_sha))
     return tuple(updates)

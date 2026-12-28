@@ -134,3 +134,39 @@ def test_rewrite_noop_when_no_matches(
     assert result.rewritten_commit_count == 0
     assert result.ref_updates == ()
     assert git(repo, "rev-parse", "HEAD") == original
+
+
+def test_rewrite_updates_annotated_and_lightweight_tags(
+    make_repo: Callable[[str], Path],
+    commit_file: Callable[..., str],
+    tmp_path: Path,
+) -> None:
+    repo = make_repo("tags")
+    commit_file(repo, "a.txt", "1\n", "Initial commit")
+    c2 = commit_file(
+        repo,
+        "b.txt",
+        "2\n",
+        "Tagged commit\n\nCo-authored-by: Claude Sonnet 4 <noreply@anthropic.com>\n",
+    )
+    git(repo, "tag", "v1.0.0")  # lightweight tag
+    git(repo, "tag", "-a", "v1.0.0-ann", "-m", "Annotated release v1.0.0")
+    old_ann_tag_sha = git(repo, "rev-parse", "refs/tags/v1.0.0-ann")
+
+    plan = plan_rewrite(repo, include_tags=True, backup_dir=tmp_path / "backups")
+    assert len(plan.matches) == 1
+    result = execute_rewrite(plan)
+    assert not result.remaining_matches
+
+    new_c2 = result.sha_map[c2]
+    assert new_c2 != c2
+    # Lightweight tag points at rewritten commit.
+    assert git(repo, "rev-parse", "refs/tags/v1.0.0") == new_c2
+    # Annotated tag is recreated as a tag object pointing at rewritten commit.
+    new_ann_tag_sha = git(repo, "rev-parse", "refs/tags/v1.0.0-ann")
+    assert new_ann_tag_sha != old_ann_tag_sha
+    assert git(repo, "cat-file", "-t", new_ann_tag_sha) == "tag"
+    assert git(repo, "rev-parse", "refs/tags/v1.0.0-ann^{commit}") == new_c2
+    assert "Annotated release v1.0.0" in git(repo, "cat-file", "tag", new_ann_tag_sha)
+    # Full repository audit across all branches and tags is completely clean.
+    assert audit_repository(repo).matches == ()
