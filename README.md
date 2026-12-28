@@ -83,7 +83,7 @@ byeclaude rewrite https://github.com/OWNER/REPO --publish
 | --- | --- |
 | `byeclaude audit [TARGET]` | Read-only scan of reachable history (local path, `OWNER/REPO`, or GitHub HTTPS/SSH URL). |
 | `byeclaude rewrite [TARGET]` | Remove matching trailers after a verified backup and confirmation (local path, `OWNER/REPO`, or GitHub URL). Supports `--dry-run`, `--ref`, `--include-tags`, `--backup-dir`, `--publish`, `--remote`, and `--yes`. |
-| `byeclaude verify [TARGET]` | Verify local history is clean. Add `--github` to query GitHub's contributor statistics API using `GITHUB_TOKEN` / `GH_TOKEN`. |
+| `byeclaude verify [TARGET]` | Verify repository history is clean (local path, `OWNER/REPO`, or GitHub HTTPS/SSH URL). Add `--github` to query GitHub's contributor statistics API using `GITHUB_TOKEN` / `GH_TOKEN`. |
 | `byeclaude publish [TARGET]` | Push rewritten refs using explicit `--force-with-lease` after checking live remote state with `git ls-remote`. Supports `--dry-run`, `--ref`, `--include-tags`, `--remote`, and `--yes`. |
 | `byeclaude restore BUNDLE [REPO]` | Verify a backup bundle (SHA-256 + `git bundle verify`) and restore refs atomically, including the checked-out branch. |
 | `byeclaude version` | Print the installed ByeClaude version. |

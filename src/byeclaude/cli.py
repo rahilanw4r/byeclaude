@@ -295,7 +295,10 @@ def publish(
 
 @app.command()
 def verify(
-    repository: Annotated[str, typer.Argument(help="Path to a local Git repository.")] = ".",
+    repository: Annotated[
+        str,
+        typer.Argument(help="Local repository path, OWNER/REPO, or GitHub HTTPS/SSH URL."),
+    ] = ".",
     ref: Annotated[
         list[str] | None,
         typer.Option("--ref", help="Limit local verification to specific ref(s). Repeatable."),
@@ -315,37 +318,38 @@ def verify(
         typer.Option("--remote", help="Remote used to infer GitHub OWNER/REPO."),
     ] = "origin",
 ) -> None:
-    """Verify local history and optionally check GitHub contributor statistics API."""
+    """Verify repository history and optionally check GitHub contributor statistics API."""
     try:
-        local_result = verify_local_history(Path(repository), refs=ref)
+        resolved = _resolve_target_arg(repository)
+        with open_target(resolved) as target:
+            local_result = verify_local_history(target.root, refs=ref)
+            print_local_verification(console, local_result)
+
+            if github:
+                if target.github_slug is not None:
+                    owner, repo_name = target.github_slug
+                else:
+                    status = inspect_repository(target.root)
+                    remote_url = status.remotes.get(remote)
+                    if not remote_url:
+                        console.print(
+                            f"[yellow]Skipping GitHub API check:[/yellow] "
+                            f"remote {remote!r} not configured."
+                        )
+                        return
+                    parsed = parse_github_repo_from_remote(remote_url)
+                    if not parsed:
+                        console.print(
+                            f"[yellow]Skipping GitHub API check:[/yellow] "
+                            f"remote {remote!r} is not a GitHub URL."
+                        )
+                        return
+                    owner, repo_name = parsed
+                gh_result = check_github_contributors(owner, repo_name)
+                print_github_verification(console, gh_result)
     except ByeClaudeError as exc:
         _fail(exc)
         return
-
-    print_local_verification(console, local_result)
-
-    if github:
-        try:
-            status = inspect_repository(Path(repository))
-        except ByeClaudeError as exc:
-            _fail(exc)
-            return
-        remote_url = status.remotes.get(remote)
-        if not remote_url:
-            console.print(
-                f"[yellow]Skipping GitHub API check:[/yellow] remote {remote!r} not configured."
-            )
-            return
-        parsed = parse_github_repo_from_remote(remote_url)
-        if not parsed:
-            console.print(
-                f"[yellow]Skipping GitHub API check:[/yellow] "
-                f"remote {remote!r} is not a GitHub URL."
-            )
-            return
-        owner, repo_name = parsed
-        gh_result = check_github_contributors(owner, repo_name)
-        print_github_verification(console, gh_result)
 
 
 @app.command()

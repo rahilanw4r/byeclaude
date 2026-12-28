@@ -6,6 +6,11 @@ This project is in early development. The changelog follows a simplified Keep a 
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-28
+
+### Added
+- `byeclaude verify` now accepts `OWNER/REPO` shorthand and full GitHub HTTPS/SSH URLs (plus placeholder prompting), matching `audit` and `rewrite`.
+
 ## [0.1.3] - 2026-12-28
 
 ### Fixed
