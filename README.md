@@ -33,6 +33,14 @@ pip install byeclaude
 
 **Requirements:** Python 3.10+ and Git on `PATH`.
 
+To upgrade an existing installation:
+
+```bash
+pipx upgrade byeclaude
+# or: uv tool upgrade byeclaude
+# or: pip install --upgrade byeclaude
+```
+
 ---
 
 ## Quick start
