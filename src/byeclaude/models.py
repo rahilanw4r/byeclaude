@@ -77,6 +77,7 @@ class AuditReport:
     refs_scanned: tuple[str, ...]
     total_commits_scanned: int
     matches: tuple[CommitMatch, ...]
+    author_matches: tuple[tuple[str, str, str], ...] = ()
 
 
 @dataclass(frozen=True)

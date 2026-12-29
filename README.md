@@ -36,9 +36,14 @@ pip install byeclaude
 To upgrade an existing installation:
 
 ```bash
-pipx upgrade byeclaude
-# or: uv tool upgrade byeclaude
-# or: pip install --upgrade byeclaude
+byeclaude upgrade
+# or directly: pipx upgrade byeclaude / uv tool upgrade byeclaude / pip install --upgrade byeclaude
+```
+
+On Windows, if `Scripts/` is not on your `PATH`, you can always run:
+
+```bash
+python -m byeclaude --help
 ```
 
 ---
@@ -86,6 +91,8 @@ byeclaude rewrite https://github.com/OWNER/REPO --publish
 | `byeclaude verify [TARGET]` | Verify repository history is clean (local path, `OWNER/REPO`, or GitHub HTTPS/SSH URL). Add `--github` to query GitHub's contributor statistics API using `GITHUB_TOKEN` / `GH_TOKEN`. |
 | `byeclaude publish [TARGET]` | Push rewritten refs using explicit `--force-with-lease` after checking live remote state with `git ls-remote`. Supports `--dry-run`, `--ref`, `--include-tags`, `--remote`, and `--yes`. |
 | `byeclaude restore BUNDLE [REPO]` | Verify a backup bundle (SHA-256 + `git bundle verify`) and restore refs atomically, including the checked-out branch. |
+| `byeclaude prevent` | Set `includeCoAuthoredBy: false` in `~/.claude/settings.json` so future Claude Code commits don't add attribution trailers. Supports `--status` and `--undo`. |
+| `byeclaude upgrade` | Upgrade ByeClaude using the detected installer (`pipx`, `uv`, or `pip`). |
 | `byeclaude version` | Print the installed ByeClaude version. |
 
 ---
@@ -128,7 +135,11 @@ byeclaude restore /path/to/backup.bundle /path/to/repository
 
 Removing `Co-authored-by: Claude` from commit history and force-pushing does **not** guarantee `@claude` disappears from GitHub's website immediately. GitHub caches and asynchronously recalculates contributor statistics.
 
-ByeClaude never renames your default branch or bypasses branch protection. `byeclaude verify --github` honestly reports whether the API is `clean`, `claude_present`, or still `computing` (HTTP 202).
+ByeClaude checks **both** GitHub API endpoints when you pass `--github`:
+- `/contributors` (REST list — updates quickly after a force-push)
+- `/stats/contributors` (Insights graph — often returns HTTP 202 while recalculating)
+
+GitHub's homepage **Contributors** sidebar is a separate cache that can lag behind both APIs. ByeClaude never silently renames your default branch or bypasses branch protection. If the sidebar stays stale after `byeclaude verify --github` shows `/contributors` is clean, toggling the default branch in **Settings → Branches** (switch to a temp branch, refresh, and switch back to `main`) usually forces GitHub to clear it.
 
 ---
 

@@ -39,6 +39,13 @@ def print_audit_report(console: Console, report: AuditReport) -> None:
             "[yellow]Warning:[/yellow] Repository is a shallow clone with incomplete history."
         )
 
+    if report.author_matches:
+        console.print(
+            f"[yellow]Warning:[/yellow] {len(report.author_matches)} commit(s) list Claude as "
+            "the primary author (not just a co-author trailer). ByeClaude does not rewrite "
+            "primary commit authorship; use a mailmap rewrite if needed."
+        )
+
     if not report.matches:
         console.print(
             "[green]No matching Claude co-author trailers found in reachable local history.[/green]"
@@ -183,15 +190,22 @@ def print_local_verification(console: Console, result: LocalVerificationResult) 
         )
 
 
-def print_github_verification(console: Console, result: GitHubStatsResult) -> None:
-    """Display honest GitHub contributor statistics API result."""
+def print_github_verification(
+    console: Console,
+    result: GitHubStatsResult,
+    *,
+    label_prefix: str = "GitHub /stats/contributors",
+    show_cache_warning: bool = True,
+) -> None:
+    """Display honest GitHub contributor API result."""
     label = f"{result.owner}/{result.repo}"
     if result.status == "clean":
-        console.print(f"[bold green]GitHub API ({label}):[/bold green] {result.details}")
+        console.print(f"[bold green]{label_prefix} ({label}):[/bold green] {result.details}")
     elif result.status == "claude_present":
-        console.print(f"[bold yellow]GitHub API ({label}):[/bold yellow] {result.details}")
+        console.print(f"[bold yellow]{label_prefix} ({label}):[/bold yellow] {result.details}")
     elif result.status == "computing":
-        console.print(f"[bold cyan]GitHub API ({label}):[/bold cyan] {result.details}")
+        console.print(f"[bold cyan]{label_prefix} ({label}):[/bold cyan] {result.details}")
     else:
-        console.print(f"[bold red]GitHub API ({label}):[/bold red] {result.details}")
-    console.print(f"[dim]{result.cache_warning}[/dim]")
+        console.print(f"[bold red]{label_prefix} ({label}):[/bold red] {result.details}")
+    if show_cache_warning:
+        console.print(f"[dim]{result.cache_warning}[/dim]")

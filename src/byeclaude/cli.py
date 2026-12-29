@@ -11,7 +11,11 @@ from rich.console import Console
 from byeclaude import __version__
 from byeclaude.audit import audit_repository
 from byeclaude.exceptions import ByeClaudeError
-from byeclaude.github import check_github_contributors, parse_github_repo_from_remote
+from byeclaude.github import (
+    check_github_contributors,
+    check_github_contributors_list,
+    parse_github_repo_from_remote,
+)
 from byeclaude.matcher import _CLAUDE_TRAILER as _CLAUDE_TRAILER  # noqa: PLC0414
 from byeclaude.output import (
     print_audit_report,
@@ -22,6 +26,7 @@ from byeclaude.output import (
     print_rewrite_plan,
     print_rewrite_result,
 )
+from byeclaude.prevent import get_prevent_status, set_prevent
 from byeclaude.publishing import plan_publish, publish_refs
 from byeclaude.recovery import restore_backup, verify_backup
 from byeclaude.repository import inspect_repository, resolve_repository, validate_for_rewrite
@@ -345,11 +350,97 @@ def verify(
                         )
                         return
                     owner, repo_name = parsed
+                list_result = check_github_contributors_list(owner, repo_name)
+                print_github_verification(
+                    console,
+                    list_result,
+                    label_prefix="GitHub /contributors",
+                    show_cache_warning=False,
+                )
                 gh_result = check_github_contributors(owner, repo_name)
-                print_github_verification(console, gh_result)
+                print_github_verification(
+                    console,
+                    gh_result,
+                    label_prefix="GitHub /stats/contributors",
+                    show_cache_warning=True,
+                )
     except ByeClaudeError as exc:
         _fail(exc)
         return
+
+
+@app.command()
+def prevent(
+    status_only: Annotated[
+        bool,
+        typer.Option("--status", help="Show the current Claude Code attribution setting only."),
+    ] = False,
+    undo: Annotated[
+        bool,
+        typer.Option("--undo", help="Remove the includeCoAuthoredBy override from settings.json."),
+    ] = False,
+    settings_path: Annotated[
+        Path | None,
+        typer.Option("--settings", help="Custom path to Claude Code settings.json."),
+    ] = None,
+) -> None:
+    """Stop Claude Code from adding Co-authored-by trailers to future commits."""
+    try:
+        if status_only:
+            current = get_prevent_status(settings_path)
+            if current.is_disabled:
+                console.print(
+                    f"[green]Prevention is enabled:[/green] includeCoAuthoredBy is false in "
+                    f"{current.settings_path}."
+                )
+            else:
+                console.print(
+                    f"[yellow]Prevention is not enabled[/yellow] in {current.settings_path}. "
+                    "Run `byeclaude prevent` to disable future Claude co-author trailers."
+                )
+            return
+
+        if undo:
+            updated = set_prevent(enabled=False, settings_path=settings_path)
+            console.print(
+                f"[green]Removed includeCoAuthoredBy override[/green] from {updated.settings_path}."
+            )
+            return
+
+        updated = set_prevent(enabled=True, settings_path=settings_path)
+        console.print(
+            f"[bold green]Done:[/bold green] set includeCoAuthoredBy: false in "
+            f"{updated.settings_path}."
+        )
+        console.print("Future Claude Code commits will no longer add Claude co-author trailers.")
+    except ByeClaudeError as exc:
+        _fail(exc)
+        return
+
+
+@app.command()
+def upgrade() -> None:
+    """Upgrade ByeClaude using the detected installer (pipx, uv, or pip)."""
+    import shutil
+    import subprocess
+    import sys
+
+    executable = str(Path(sys.executable).resolve())
+    if "pipx" in executable and shutil.which("pipx"):
+        cmd = ["pipx", "upgrade", "byeclaude"]
+    elif "uv" in executable and shutil.which("uv"):
+        cmd = ["uv", "tool", "upgrade", "byeclaude"]
+    else:
+        cmd = [sys.executable, "-m", "pip", "install", "--upgrade", "byeclaude"]
+
+    console.print(f"[cyan]Running:[/cyan] {' '.join(cmd)}")
+    try:
+        result = subprocess.run(cmd, check=False)
+    except OSError as exc:
+        _fail(exc)
+        return
+    if result.returncode != 0:
+        raise typer.Exit(code=result.returncode)
 
 
 @app.command()
