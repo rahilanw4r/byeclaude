@@ -19,15 +19,56 @@ Design guarantees:
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
-from byeclaude.audit import scan_commits
+from byeclaude.audit import scan_commits, scan_primary_authors
 from byeclaude.backup import create_backup, default_backup_dir
 from byeclaude.exceptions import GitError, RewriteError
 from byeclaude.git import run_git, run_git_bytes
 from byeclaude.matcher import strip_claude_trailers_bytes
 from byeclaude.models import RefUpdate, RewritePlan, RewriteResult
 from byeclaude.repository import inspect_repository, select_local_refs, validate_for_rewrite
+
+# Matches a Git commit author/committer header value whose identity is Claude at @anthropic.com.
+_CLAUDE_IDENTITY_RE = re.compile(
+    rb"^(?P<name>(?i:Claude)(?:[ \t]+[^<>\r\n]+?)?)[ \t]*<"
+    rb"(?P<email>[^>\r\n]+@(?i:anthropic\.com))>[ \t]+"
+    rb"(?P<tail>\d+[ \t]+[+-]\d{4})$"
+)
+
+
+def resolve_owner_identity(repo: Path) -> tuple[str, str]:
+    """Return ``(name, email)`` from git config or the most recent non-Claude commit."""
+    name = run_git(["config", "user.name"], repo, check=False)
+    email = run_git(["config", "user.email"], repo, check=False)
+    if name and email and "@anthropic.com" not in email.lower():
+        return name, email
+
+    raw = run_git(["log", "--all", "--format=%an%x1f%ae"], repo, check=False)
+    for line in raw.splitlines():
+        an, sep, ae = line.partition("\x1f")
+        if sep and an.strip() and ae.strip() and "@anthropic.com" not in ae.lower():
+            return an.strip(), ae.strip()
+
+    raise RewriteError(
+        "Could not determine a replacement author identity. "
+        "Set `git config user.name` and `git config user.email` before using --rewrite-author."
+    )
+
+
+def _maybe_replace_claude_identity(
+    value: bytes, replacement: tuple[str, str] | None
+) -> tuple[bytes, bool]:
+    """Replace a Claude author/committer header preserving its exact timestamp & timezone."""
+    if replacement is None:
+        return value, False
+    match = _CLAUDE_IDENTITY_RE.match(value)
+    if not match:
+        return value, False
+    rep_name, rep_email = replacement
+    new_val = f"{rep_name} <{rep_email}> ".encode() + match.group("tail")
+    return new_val, True
 
 
 def _split_commit_object(raw: bytes) -> tuple[list[tuple[bytes, bytes]], bytes]:
@@ -88,6 +129,7 @@ def plan_rewrite(
         )
 
     total, matches = scan_commits(status.root, refs)
+    author_matches = scan_primary_authors(status.root, refs)
     return RewritePlan(
         repository=status,
         refs=tuple(refs),
@@ -96,10 +138,16 @@ def plan_rewrite(
         backup_dir=(backup_dir or default_backup_dir(status.root)).expanduser().resolve(),
         include_publish=include_publish,
         remote=remote,
+        author_matches=tuple(author_matches),
     )
 
 
-def _rewrite_commit_objects(repo: Path, refs: list[str]) -> tuple[dict[str, str], int]:
+def _rewrite_commit_objects(
+    repo: Path,
+    refs: list[str],
+    *,
+    replace_claude_author: tuple[str, str] | None = None,
+) -> tuple[dict[str, str], int]:
     """Rewrite matching commits and descendants reachable from ``refs``.
 
     Returns ``(sha_map, directly_modified_count)``.
@@ -120,6 +168,7 @@ def _rewrite_commit_objects(repo: Path, refs: list[str]) -> tuple[dict[str, str]
 
         new_headers: list[tuple[bytes, bytes]] = []
         parents_changed = False
+        identity_changed = False
         for key, value in headers:
             if key == b"parent":
                 parent_sha = value.decode("ascii")
@@ -127,14 +176,19 @@ def _rewrite_commit_objects(repo: Path, refs: list[str]) -> tuple[dict[str, str]
                 if mapped_parent != parent_sha:
                     parents_changed = True
                 new_headers.append((key, mapped_parent.encode("ascii")))
+            elif key in (b"author", b"committer"):
+                replaced, changed = _maybe_replace_claude_identity(value, replace_claude_author)
+                if changed:
+                    identity_changed = True
+                new_headers.append((key, replaced))
             else:
                 new_headers.append((key, value))
 
-        if not message_changed and not parents_changed:
+        if not message_changed and not parents_changed and not identity_changed:
             sha_map[old_sha] = old_sha
             continue
 
-        if message_changed:
+        if message_changed or identity_changed:
             directly_modified += 1
 
         # Signatures become invalid once message or parent SHAs change.
@@ -225,6 +279,7 @@ def execute_rewrite(
     plan: RewritePlan,
     *,
     allow_shallow: bool = False,
+    replace_claude_author: tuple[str, str] | None = None,
 ) -> RewriteResult:
     """Execute a rewrite plan after validating repository state and creating a verified backup."""
     status = inspect_repository(plan.repository.root)
@@ -240,7 +295,7 @@ def execute_rewrite(
         backup_dir=plan.backup_dir,
     )
 
-    if not plan.matches:
+    if not plan.matches and replace_claude_author is None:
         return RewriteResult(
             backup=backup,
             rewritten_commit_count=0,
@@ -250,7 +305,11 @@ def execute_rewrite(
             remaining_matches=(),
         )
 
-    sha_map, directly_modified = _rewrite_commit_objects(status.root, list(plan.refs))
+    sha_map, directly_modified = _rewrite_commit_objects(
+        status.root,
+        list(plan.refs),
+        replace_claude_author=replace_claude_author,
+    )
     updates = _resolve_ref_updates(status.root, list(plan.refs), sha_map)
     _apply_ref_updates_atomic(status.root, updates)
 

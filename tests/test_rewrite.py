@@ -170,3 +170,45 @@ def test_rewrite_updates_annotated_and_lightweight_tags(
     assert "Annotated release v1.0.0" in git(repo, "cat-file", "tag", new_ann_tag_sha)
     # Full repository audit across all branches and tags is completely clean.
     assert audit_repository(repo).matches == ()
+
+
+def test_rewrite_replaces_claude_primary_author_when_opted_in(
+    make_repo: Callable[[str], Path],
+    commit_file: Callable[..., str],
+    tmp_path: Path,
+) -> None:
+    repo = make_repo("author-rewrite")
+    c1 = commit_file(
+        repo,
+        "a.txt",
+        "1\n",
+        "Authored directly by Claude",
+        author_name="Claude",
+        author_email="noreply@anthropic.com",
+        author_date="2025-02-01T10:00:00+00:00",
+    )
+    orig_author_date = git(repo, "show", "-s", "--format=%aI", c1)
+    commit_file(
+        repo,
+        "b.txt",
+        "2\n",
+        "Normal commit",
+        author_name="Rahil Anwar",
+        author_email="rahil@example.com",
+    )
+
+    plan = plan_rewrite(repo, backup_dir=tmp_path / "backups")
+    assert len(plan.matches) == 0
+    assert len(plan.author_matches) == 1
+
+    result = execute_rewrite(plan, replace_claude_author=("Rahil Anwar", "rahil@example.com"))
+    assert result.directly_modified_count == 1
+    new_c1 = result.sha_map[c1]
+    assert (
+        git(repo, "show", "-s", "--format=%an <%ae>", new_c1) == "Rahil Anwar <rahil@example.com>"
+    )
+    assert (
+        git(repo, "show", "-s", "--format=%cn <%ce>", new_c1) == "Rahil Anwar <rahil@example.com>"
+    )
+    assert git(repo, "show", "-s", "--format=%aI", new_c1) == orig_author_date
+    assert audit_repository(repo).author_matches == ()

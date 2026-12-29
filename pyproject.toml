@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "byeclaude"
-version = "0.2.2"
+version = "0.3.0"
 description = "Audit and remove Claude co-author attribution from Git history."
 readme = "README.md"
 requires-python = ">=3.10"
