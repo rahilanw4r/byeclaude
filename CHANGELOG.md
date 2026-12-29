@@ -6,6 +6,11 @@ This project is in early development. The changelog follows a simplified Keep a 
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-30
+
+### Changed
+- Redesigned terminal UI (`src/byeclaude/output.py`) with rounded borders, aligned key-value summary blocks, restrained color palette, subject truncation, and crisp status symbols (`✓`, `⚠`, `→`).
+
 ## [0.3.2] - 2026-12-30
 
 ### Changed
