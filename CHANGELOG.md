@@ -6,6 +6,12 @@ This project is in early development. The changelog follows a simplified Keep a 
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-30
+
+### Changed
+- Updated PyPI package README with simplified quick start, `--rewrite-author` docs, and contact/support links.
+- Streamlined CI matrix to test Python 3.10–3.13 on Ubuntu, 3.10/3.12/3.13 on Windows, and 3.12 on macOS to avoid GitHub macOS runner queue timeouts.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added
