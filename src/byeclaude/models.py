@@ -114,6 +114,7 @@ class RewritePlan:
     backup_dir: Path
     include_publish: bool = False
     remote: str | None = None
+    author_matches: tuple[tuple[str, str, str], ...] = ()
 
 
 @dataclass(frozen=True)

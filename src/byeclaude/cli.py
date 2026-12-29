@@ -31,7 +31,7 @@ from byeclaude.publishing import plan_publish, publish_refs
 from byeclaude.recovery import restore_backup, verify_backup
 from byeclaude.refresh import flush_contributors_cache
 from byeclaude.repository import inspect_repository, resolve_repository, validate_for_rewrite
-from byeclaude.rewrite import execute_rewrite, plan_rewrite
+from byeclaude.rewrite import execute_rewrite, plan_rewrite, resolve_owner_identity
 from byeclaude.target import is_placeholder_target, open_target
 from byeclaude.verification import verify_local_history
 
@@ -130,6 +130,16 @@ def rewrite(
             ),
         ),
     ] = False,
+    rewrite_author: Annotated[
+        bool,
+        typer.Option(
+            "--rewrite-author",
+            help=(
+                "Also replace commits whose primary author/committer is Claude "
+                "<...@anthropic.com> with your Git identity (preserves timestamps)."
+            ),
+        ),
+    ] = False,
 ) -> None:
     """Remove targeted Claude co-author trailers after backup and confirmation."""
     try:
@@ -151,18 +161,28 @@ def rewrite(
                 )
                 return
 
-            if not plan.matches:
-                console.print(
-                    "[green]No matching Claude co-author trailers found. "
-                    "Nothing to rewrite.[/green]"
-                )
+            if not plan.matches and not (rewrite_author and plan.author_matches):
+                if plan.author_matches:
+                    console.print(
+                        f"[yellow]Found {len(plan.author_matches)} commit(s) authored directly "
+                        "by Claude <...@anthropic.com>. Re-run with --rewrite-author to replace "
+                        "their author/committer identity with yours.[/yellow]"
+                    )
+                else:
+                    console.print(
+                        "[green]No matching Claude co-author trailers found. "
+                        "Nothing to rewrite.[/green]"
+                    )
                 return
 
             validate_for_rewrite(plan.repository)
 
+            replacement_identity = resolve_owner_identity(target.root) if rewrite_author else None
+            total_targets = len(plan.matches) + (len(plan.author_matches) if rewrite_author else 0)
+
             if not yes:
                 confirmed = typer.confirm(
-                    f"You are about to rewrite {len(plan.matches)} matching commit(s) across "
+                    f"You are about to rewrite {total_targets} matching commit(s) across "
                     f"{len(plan.refs)} ref(s) in {target.display_name}. "
                     "This changes commit IDs and may affect collaborators. Continue?",
                     default=False,
@@ -171,7 +191,7 @@ def rewrite(
                     console.print("[yellow]Cancelled. No files or refs were changed.[/yellow]")
                     raise typer.Exit(code=0)
 
-            result = execute_rewrite(plan)
+            result = execute_rewrite(plan, replace_claude_author=replacement_identity)
             print_rewrite_result(console, result)
 
             if publish_after and result.rewritten_commit_count > 0:

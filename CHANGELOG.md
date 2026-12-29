@@ -6,6 +6,12 @@ This project is in early development. The changelog follows a simplified Keep a 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+### Added
+- Opt-in `--rewrite-author` flag on `byeclaude rewrite` to replace commits whose primary author or committer is `Claude <...@anthropic.com>` with the repository owner's Git identity while preserving original timestamps and file trees.
+- `byeclaude rewrite` now reports any commits authored directly by Claude even when no `Co-authored-by:` trailers remain.
+
 ## [0.2.2] - 2026-12-29
 
 ### Fixed
