@@ -6,6 +6,15 @@ This project is in early development. The changelog follows a simplified Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+### Added
+- `byeclaude prevent` command (`--status`, `--undo`, `--settings`) to set `includeCoAuthoredBy: false` in `~/.claude/settings.json` atomically while preserving existing settings.
+- `byeclaude upgrade` command that detects `pipx`, `uv`, or `pip` and runs the matching upgrade safely.
+- `python -m byeclaude` support (`src/byeclaude/__main__.py`), especially helpful on Windows when `Scripts/` is not on `PATH`.
+- Primary-author detection warning in `byeclaude audit` when a commit's main author is `Claude <...@anthropic.com>` (rather than a co-author trailer).
+- Dual GitHub API checks in `byeclaude verify --github`, querying both `/contributors` (REST list) and `/stats/contributors` (Insights graph) separately to reflect GitHub's independent caches honestly.
+
 ## [0.1.4] - 2026-12-28
 
 ### Added

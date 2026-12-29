@@ -186,3 +186,119 @@ def check_github_contributors(
             f"among {len(payload)} contributor(s)."
         ),
     )
+
+
+def check_github_contributors_list(
+    owner: str,
+    repo: str,
+    *,
+    token: str | None = None,
+    timeout: float = 15.0,
+) -> GitHubStatsResult:
+    """Query GitHub's REST ``/contributors`` endpoint (separate cache from ``/stats``)."""
+    api_url = f"https://api.github.com/repos/{owner}/{repo}/contributors?per_page=100"
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": f"byeclaude/{__version__}",
+    }
+    effective_token = token if token is not None else get_env_token()
+    if effective_token:
+        headers["Authorization"] = f"Bearer {effective_token}"
+
+    request = urllib.request.Request(api_url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            body = response.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            return GitHubStatsResult(
+                owner=owner,
+                repo=repo,
+                status="unauthorized",
+                claude_present=None,
+                contributors_count=None,
+                api_url=api_url,
+                details=f"GitHub /contributors API returned HTTP {exc.code}.",
+            )
+        if exc.code == 404:
+            return GitHubStatsResult(
+                owner=owner,
+                repo=repo,
+                status="not_found",
+                claude_present=None,
+                contributors_count=None,
+                api_url=api_url,
+                details="Repository not found or inaccessible (HTTP 404).",
+            )
+        return GitHubStatsResult(
+            owner=owner,
+            repo=repo,
+            status="error",
+            claude_present=None,
+            contributors_count=None,
+            api_url=api_url,
+            details=f"GitHub /contributors API returned HTTP {exc.code}.",
+        )
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        return GitHubStatsResult(
+            owner=owner,
+            repo=repo,
+            status="error",
+            claude_present=None,
+            contributors_count=None,
+            api_url=api_url,
+            details=f"Could not reach GitHub /contributors API: {exc}",
+        )
+
+    try:
+        payload = json.loads(body)
+    except json.JSONDecodeError:
+        return GitHubStatsResult(
+            owner=owner,
+            repo=repo,
+            status="error",
+            claude_present=None,
+            contributors_count=None,
+            api_url=api_url,
+            details="GitHub /contributors API returned invalid JSON.",
+        )
+
+    if not isinstance(payload, list):
+        return GitHubStatsResult(
+            owner=owner,
+            repo=repo,
+            status="error",
+            claude_present=None,
+            contributors_count=None,
+            api_url=api_url,
+            details="Unexpected GitHub /contributors API response format.",
+        )
+
+    has_claude = any(
+        isinstance(entry, dict) and str(entry.get("login", "")).strip().lower() == "claude"
+        for entry in payload
+    )
+    if has_claude:
+        return GitHubStatsResult(
+            owner=owner,
+            repo=repo,
+            status="claude_present",
+            claude_present=True,
+            contributors_count=len(payload),
+            api_url=api_url,
+            details=(
+                f"GitHub /contributors API still lists 'claude' "
+                f"among {len(payload)} contributor(s)."
+            ),
+        )
+    return GitHubStatsResult(
+        owner=owner,
+        repo=repo,
+        status="clean",
+        claude_present=False,
+        contributors_count=len(payload),
+        api_url=api_url,
+        details=(
+            f"GitHub /contributors API does not list 'claude' among {len(payload)} contributor(s)."
+        ),
+    )

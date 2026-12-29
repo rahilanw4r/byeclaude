@@ -14,7 +14,7 @@ runner = CliRunner()
 
 
 def test_version_is_defined() -> None:
-    assert __version__ == "0.1.4"
+    assert __version__ == "0.2.0"
 
 
 def test_matches_claude_coauthor_trailer() -> None:
@@ -174,7 +174,46 @@ def test_cli_publish_dry_run_and_verify_github(
         api_url="https://api.github.com/repos/example/byeclaude-test/stats/contributors",
         details="GitHub returned HTTP 202 (statistics are still being calculated).",
     )
-    with patch("byeclaude.cli.check_github_contributors", return_value=fake_result):
+    with (
+        patch("byeclaude.cli.check_github_contributors_list", return_value=fake_result),
+        patch("byeclaude.cli.check_github_contributors", return_value=fake_result),
+    ):
         ver = runner.invoke(app, ["verify", str(repo), "--github"])
     assert ver.exit_code == 0
     assert "HTTP 202" in ver.output
+
+
+def test_cli_prevent_and_primary_author_warning(
+    make_repo: Callable[[str], Path],
+    commit_file: Callable[..., str],
+    tmp_path: Path,
+) -> None:
+    settings = tmp_path / ".claude" / "settings.json"
+    st = runner.invoke(app, ["prevent", "--status", "--settings", str(settings)])
+    assert st.exit_code == 0
+    assert "not enabled" in st.output.lower()
+
+    on = runner.invoke(app, ["prevent", "--settings", str(settings)])
+    assert on.exit_code == 0
+    assert "includeCoAuthoredBy: false" in on.output
+
+    st2 = runner.invoke(app, ["prevent", "--status", "--settings", str(settings)])
+    assert st2.exit_code == 0
+    assert "enabled" in st2.output.lower()
+
+    off = runner.invoke(app, ["prevent", "--undo", "--settings", str(settings)])
+    assert off.exit_code == 0
+    assert "Removed" in off.output
+
+    repo = make_repo("primary-author")
+    commit_file(
+        repo,
+        "a.txt",
+        "1\n",
+        "Direct commit",
+        author_name="Claude",
+        author_email="noreply@anthropic.com",
+    )
+    audit = runner.invoke(app, ["audit", str(repo)])
+    assert audit.exit_code == 0
+    assert "primary author" in audit.output.lower()

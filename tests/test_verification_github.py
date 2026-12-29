@@ -8,7 +8,11 @@ import urllib.error
 from typing import Any
 from unittest.mock import patch
 
-from byeclaude.github import check_github_contributors, parse_github_repo_from_remote
+from byeclaude.github import (
+    check_github_contributors,
+    check_github_contributors_list,
+    parse_github_repo_from_remote,
+)
 
 
 class _FakeHTTPResponse:
@@ -86,3 +90,17 @@ def test_github_stats_handles_http_errors() -> None:
     with patch("urllib.request.urlopen", side_effect=err_404):
         res = check_github_contributors("o", "r")
     assert res.status == "not_found"
+
+
+def test_github_contributors_list_detects_claude_and_clean() -> None:
+    with_claude = json.dumps([{"login": "rahilanw4r"}, {"login": "claude"}])
+    with patch("urllib.request.urlopen", return_value=_FakeHTTPResponse(200, with_claude)):
+        res = check_github_contributors_list("owner", "repo")
+    assert res.status == "claude_present"
+    assert res.claude_present is True
+
+    without_claude = json.dumps([{"login": "rahilanw4r"}])
+    with patch("urllib.request.urlopen", return_value=_FakeHTTPResponse(200, without_claude)):
+        res = check_github_contributors_list("owner", "repo")
+    assert res.status == "clean"
+    assert res.claude_present is False
