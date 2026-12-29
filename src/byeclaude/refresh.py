@@ -15,6 +15,7 @@ Tokens are never accepted as CLI arguments and never logged.
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import shutil
 import subprocess
@@ -164,7 +165,25 @@ def flush_contributors_cache(
         ) from exc
 
     # Create a commit object with the exact same tree and parent=base_sha (no checkout needed).
+    # Reuse the base commit's author/committer identity so this works even when global
+    # git user.name / user.email are not configured.
     tree_sha = run_git(["rev-parse", "--verify", f"{base_sha}^{{tree}}"], repo_root)
+    ident_raw = run_git(["show", "-s", "--format=%an%x1f%ae%x1f%cn%x1f%ce", base_sha], repo_root)
+    ident_parts = ident_raw.split("\x1f")
+    commit_env = os.environ.copy()
+    if len(ident_parts) == 4:
+        an, ae, cn, ce = ident_parts
+        commit_env.setdefault("GIT_AUTHOR_NAME", an or "byeclaude")
+        commit_env.setdefault("GIT_AUTHOR_EMAIL", ae or "byeclaude@users.noreply.github.com")
+        commit_env.setdefault("GIT_COMMITTER_NAME", cn or an or "byeclaude")
+        commit_env.setdefault(
+            "GIT_COMMITTER_EMAIL", ce or ae or "byeclaude@users.noreply.github.com"
+        )
+    else:
+        commit_env.setdefault("GIT_AUTHOR_NAME", "byeclaude")
+        commit_env.setdefault("GIT_AUTHOR_EMAIL", "byeclaude@users.noreply.github.com")
+        commit_env.setdefault("GIT_COMMITTER_NAME", "byeclaude")
+        commit_env.setdefault("GIT_COMMITTER_EMAIL", "byeclaude@users.noreply.github.com")
     refresh_sha = run_git(
         [
             "commit-tree",
@@ -175,6 +194,7 @@ def flush_contributors_cache(
             "chore: refresh GitHub contributors cache",
         ],
         repo_root,
+        env=commit_env,
     )
     run_git(["update-ref", temp_ref, refresh_sha], repo_root)
 

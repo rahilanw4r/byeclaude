@@ -6,6 +6,11 @@ This project is in early development. The changelog follows a simplified Keep a 
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-29
+
+### Fixed
+- `byeclaude refresh` now reuses the base commit's author/committer identity when creating the disposable refresh commit, fixing `Author identity unknown` on machines without global `git user.name`/`user.email` configured.
+
 ## [0.2.1] - 2026-12-29
 
 ### Added
