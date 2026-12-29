@@ -6,6 +6,11 @@ This project is in early development. The changelog follows a simplified Keep a 
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-30
+
+### Changed
+- Added a clear green `All done!` summary panel at the end of `byeclaude rewrite --publish` showing rewritten commits, pushed refs, cache flush status, backup location, and next steps.
+
 ## [0.3.1] - 2026-12-30
 
 ### Changed

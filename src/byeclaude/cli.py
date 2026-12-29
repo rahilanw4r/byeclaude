@@ -19,6 +19,7 @@ from byeclaude.github import (
 from byeclaude.matcher import _CLAUDE_TRAILER as _CLAUDE_TRAILER  # noqa: PLC0414
 from byeclaude.output import (
     print_audit_report,
+    print_completion_summary,
     print_github_verification,
     print_local_verification,
     print_publish_plan,
@@ -215,6 +216,7 @@ def rewrite(
                         return
                 pub_result = publish_refs(pub_plan, target.root)
                 print_publish_result(console, pub_result)
+                did_refresh = False
                 if refresh:
                     parsed = target.github_slug or parse_github_repo_from_remote(
                         pub_plan.remote_url
@@ -225,10 +227,19 @@ def rewrite(
                             target.root, owner, repo_name, remote=remote
                         )
                         console.print(f"[bold green]Refreshed:[/bold green] {ref_result.details}")
+                        did_refresh = True
                     else:
                         console.print(
                             "[yellow]Skipping cache refresh:[/yellow] remote is not a GitHub URL."
                         )
+                print_completion_summary(
+                    console,
+                    target_name=target.display_name,
+                    rewritten_count=result.rewritten_commit_count,
+                    pushed_count=len(pub_result.pushed_refs),
+                    refreshed=did_refresh,
+                    backup_path=str(result.backup.bundle_path),
+                )
             elif target.is_temporary and not publish_after:
                 console.print(
                     "[yellow]Note:[/yellow] Changes were made in a temporary clone because "

@@ -14,7 +14,7 @@ runner = CliRunner()
 
 
 def test_version_is_defined() -> None:
-    assert __version__ == "0.3.1"
+    assert __version__ == "0.3.2"
 
 
 def test_matches_claude_coauthor_trailer() -> None:
@@ -250,3 +250,28 @@ def test_cli_refresh_cancel_and_confirmed(
     assert ok.exit_code == 0
     assert "Flushed" in ok.output
     assert "HTTP 202" in ok.output
+
+
+def test_print_completion_summary_renders_panel() -> None:
+    from io import StringIO
+
+    from rich.console import Console
+
+    from byeclaude.output import print_completion_summary
+
+    buf = StringIO()
+    c = Console(file=buf, force_terminal=False, width=100)
+    print_completion_summary(
+        c,
+        target_name="rahilanw4r/demo",
+        rewritten_count=3,
+        pushed_count=2,
+        refreshed=True,
+        backup_path="/tmp/demo.bundle",
+    )
+    out = buf.getvalue()
+    assert "All done!" in out
+    assert "rahilanw4r/demo" in out
+    assert "Commits rewritten: 3" in out
+    assert "Refs pushed to GitHub: 2" in out
+    assert "flushed" in out
