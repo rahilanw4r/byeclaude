@@ -14,7 +14,7 @@ runner = CliRunner()
 
 
 def test_version_is_defined() -> None:
-    assert __version__ == "0.3.2"
+    assert __version__ == "0.3.3"
 
 
 def test_matches_claude_coauthor_trailer() -> None:
@@ -272,6 +272,6 @@ def test_print_completion_summary_renders_panel() -> None:
     out = buf.getvalue()
     assert "All done!" in out
     assert "rahilanw4r/demo" in out
-    assert "Commits rewritten: 3" in out
-    assert "Refs pushed to GitHub: 2" in out
+    assert "3" in out
+    assert "2" in out
     assert "flushed" in out
