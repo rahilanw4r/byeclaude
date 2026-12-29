@@ -6,6 +6,12 @@ This project is in early development. The changelog follows a simplified Keep a 
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-29
+
+### Added
+- `byeclaude refresh [TARGET]` command and `byeclaude rewrite --publish --refresh` flag to flush GitHub's cached homepage Contributors box by temporarily cycling the default branch through a disposable branch (leaving zero extra commits on `main`).
+- Uses `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token` automatically without requiring `gh` for non-refresh commands.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

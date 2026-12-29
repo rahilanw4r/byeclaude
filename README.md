@@ -72,10 +72,16 @@ byeclaude publish --dry-run
 byeclaude publish
 ```
 
-You can also run a full confirmed rewrite and lease-protected publish in one command:
+You can also rewrite, publish, and flush GitHub's Contributors sidebar cache in one command:
 
 ```bash
-byeclaude rewrite https://github.com/OWNER/REPO --publish
+byeclaude rewrite https://github.com/OWNER/REPO --include-tags --publish --refresh
+```
+
+Or flush the cache anytime on an already-cleaned repo:
+
+```bash
+byeclaude refresh https://github.com/OWNER/REPO
 ```
 
 > **Tip:** If you accidentally copy-paste a placeholder like `owner/repo` or `username/repo-name`, ByeClaude detects it and prompts you for your real repository link.
@@ -87,7 +93,8 @@ byeclaude rewrite https://github.com/OWNER/REPO --publish
 | Command | Description |
 | --- | --- |
 | `byeclaude audit [TARGET]` | Read-only scan of reachable history (local path, `OWNER/REPO`, or GitHub HTTPS/SSH URL). |
-| `byeclaude rewrite [TARGET]` | Remove matching trailers after a verified backup and confirmation (local path, `OWNER/REPO`, or GitHub URL). Supports `--dry-run`, `--ref`, `--include-tags`, `--backup-dir`, `--publish`, `--remote`, and `--yes`. |
+| `byeclaude rewrite [TARGET]` | Remove matching trailers after a verified backup and confirmation (local path, `OWNER/REPO`, or GitHub URL). Supports `--dry-run`, `--ref`, `--include-tags`, `--backup-dir`, `--publish`, `--refresh`, `--remote`, and `--yes`. |
+| `byeclaude refresh [TARGET]` | Flush GitHub's cached homepage Contributors sidebar by briefly cycling the default branch via a disposable branch (no commit added to `main`). Uses `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth login`. |
 | `byeclaude verify [TARGET]` | Verify repository history is clean (local path, `OWNER/REPO`, or GitHub HTTPS/SSH URL). Add `--github` to query GitHub's contributor statistics API using `GITHUB_TOKEN` / `GH_TOKEN`. |
 | `byeclaude publish [TARGET]` | Push rewritten refs using explicit `--force-with-lease` after checking live remote state with `git ls-remote`. Supports `--dry-run`, `--ref`, `--include-tags`, `--remote`, and `--yes`. |
 | `byeclaude restore BUNDLE [REPO]` | Verify a backup bundle (SHA-256 + `git bundle verify`) and restore refs atomically, including the checked-out branch. |

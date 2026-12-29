@@ -29,6 +29,7 @@ from byeclaude.output import (
 from byeclaude.prevent import get_prevent_status, set_prevent
 from byeclaude.publishing import plan_publish, publish_refs
 from byeclaude.recovery import restore_backup, verify_backup
+from byeclaude.refresh import flush_contributors_cache
 from byeclaude.repository import inspect_repository, resolve_repository, validate_for_rewrite
 from byeclaude.rewrite import execute_rewrite, plan_rewrite
 from byeclaude.target import is_placeholder_target, open_target
@@ -119,6 +120,16 @@ def rewrite(
         str,
         typer.Option("--remote", help="Remote name used when --publish is enabled."),
     ] = "origin",
+    refresh: Annotated[
+        bool,
+        typer.Option(
+            "--refresh",
+            help=(
+                "Flush GitHub's cached Contributors sidebar after publishing "
+                "(cycles default branch via temp branch)."
+            ),
+        ),
+    ] = False,
 ) -> None:
     """Remove targeted Claude co-author trailers after backup and confirmation."""
     try:
@@ -184,6 +195,20 @@ def rewrite(
                         return
                 pub_result = publish_refs(pub_plan, target.root)
                 print_publish_result(console, pub_result)
+                if refresh:
+                    parsed = target.github_slug or parse_github_repo_from_remote(
+                        pub_plan.remote_url
+                    )
+                    if parsed is not None:
+                        owner, repo_name = parsed
+                        ref_result = flush_contributors_cache(
+                            target.root, owner, repo_name, remote=remote
+                        )
+                        console.print(f"[bold green]Refreshed:[/bold green] {ref_result.details}")
+                    else:
+                        console.print(
+                            "[yellow]Skipping cache refresh:[/yellow] remote is not a GitHub URL."
+                        )
             elif target.is_temporary and not publish_after:
                 console.print(
                     "[yellow]Note:[/yellow] Changes were made in a temporary clone because "
@@ -413,6 +438,62 @@ def prevent(
             f"{updated.settings_path}."
         )
         console.print("Future Claude Code commits will no longer add Claude co-author trailers.")
+    except ByeClaudeError as exc:
+        _fail(exc)
+        return
+
+
+@app.command()
+def refresh(
+    repository: Annotated[
+        str,
+        typer.Argument(help="Local repository path, OWNER/REPO, or GitHub HTTPS/SSH URL."),
+    ] = ".",
+    remote: Annotated[
+        str,
+        typer.Option("--remote", help="Remote name pointing to the GitHub repository."),
+    ] = "origin",
+    yes: Annotated[
+        bool,
+        typer.Option("--yes", "-y", help="Confirm default-branch toggle without prompt."),
+    ] = False,
+) -> None:
+    """Flush GitHub's cached Contributors sidebar without leaving commits on your default branch."""
+    try:
+        resolved = _resolve_target_arg(repository)
+        with open_target(resolved) as target:
+            if target.github_slug is not None:
+                owner, repo_name = target.github_slug
+            else:
+                status = inspect_repository(target.root)
+                remote_url = status.remotes.get(remote)
+                if not remote_url:
+                    console.print(f"[yellow]Error:[/yellow] remote {remote!r} is not configured.")
+                    raise typer.Exit(code=1)
+                parsed = parse_github_repo_from_remote(remote_url)
+                if not parsed:
+                    console.print(f"[yellow]Error:[/yellow] remote {remote!r} is not a GitHub URL.")
+                    raise typer.Exit(code=1)
+                owner, repo_name = parsed
+
+            if not yes:
+                confirmed = typer.confirm(
+                    f"Flush GitHub's Contributors cache for {owner}/{repo_name} by briefly "
+                    "switching the default branch to a temporary branch and right back? "
+                    "(No commit is added to your default branch.)",
+                    default=False,
+                )
+                if not confirmed:
+                    console.print("[yellow]Cancelled.[/yellow]")
+                    raise typer.Exit(code=0)
+
+            res = flush_contributors_cache(target.root, owner, repo_name, remote=remote)
+            console.print(f"[bold green]Done:[/bold green] {res.details}")
+            if res.stats_status_code == 202:
+                console.print(
+                    "[cyan]GitHub is now recalculating /stats/contributors (HTTP 202). "
+                    "Recheck the homepage in a minute (or Incognito).[/cyan]"
+                )
     except ByeClaudeError as exc:
         _fail(exc)
         return

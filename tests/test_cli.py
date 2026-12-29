@@ -14,7 +14,7 @@ runner = CliRunner()
 
 
 def test_version_is_defined() -> None:
-    assert __version__ == "0.2.0"
+    assert __version__ == "0.2.1"
 
 
 def test_matches_claude_coauthor_trailer() -> None:
@@ -217,3 +217,36 @@ def test_cli_prevent_and_primary_author_warning(
     audit = runner.invoke(app, ["audit", str(repo)])
     assert audit.exit_code == 0
     assert "primary author" in audit.output.lower()
+
+
+def test_cli_refresh_cancel_and_confirmed(
+    make_repo: Callable[[str], Path],
+    commit_file: Callable[..., str],
+) -> None:
+    from unittest.mock import patch
+
+    from tests.conftest import git
+
+    from byeclaude.refresh import RefreshResult
+
+    repo = make_repo("cli-refresh")
+    commit_file(repo, "a.txt", "1\n", "Init")
+    git(repo, "remote", "add", "origin", "https://github.com/example/demo.git")
+
+    cancelled = runner.invoke(app, ["refresh", str(repo)], input="n\n")
+    assert cancelled.exit_code == 0
+    assert "Cancelled" in cancelled.output
+
+    fake = RefreshResult(
+        owner="example",
+        repo="demo",
+        default_branch="main",
+        temp_branch="byeclaude-refresh-1234",
+        stats_status_code=202,
+        details="Flushed GitHub Contributors cache for example/demo.",
+    )
+    with patch("byeclaude.cli.flush_contributors_cache", return_value=fake):
+        ok = runner.invoke(app, ["refresh", str(repo), "--yes"])
+    assert ok.exit_code == 0
+    assert "Flushed" in ok.output
+    assert "HTTP 202" in ok.output
