@@ -32,6 +32,7 @@ pip install byeclaude
 ```
 
 **Requirements:** Python 3.10+ and Git on `PATH`.
+*(Optional: GitHub CLI `gh` logged in via `gh auth login`, or `GITHUB_TOKEN` in your environment, if you want to run `byeclaude refresh` to flush GitHub's cached homepage Contributors sidebar.)*
 
 To upgrade an existing installation:
 
@@ -146,7 +147,13 @@ ByeClaude checks **both** GitHub API endpoints when you pass `--github`:
 - `/contributors` (REST list — updates quickly after a force-push)
 - `/stats/contributors` (Insights graph — often returns HTTP 202 while recalculating)
 
-GitHub's homepage **Contributors** sidebar is a separate cache that can lag behind both APIs. ByeClaude never silently renames your default branch or bypasses branch protection. If the sidebar stays stale after `byeclaude verify --github` shows `/contributors` is clean, toggling the default branch in **Settings → Branches** (switch to a temp branch, refresh, and switch back to `main`) usually forces GitHub to clear it.
+GitHub's homepage **Contributors** sidebar is a separate cache that can lag behind both APIs. ByeClaude never silently renames your default branch or bypasses branch protection. If the sidebar stays stale after `/contributors` is clean, run:
+
+```bash
+byeclaude refresh https://github.com/OWNER/REPO
+```
+
+That briefly cycles your default branch through a disposable branch (leaving zero extra commits on `main`) to force GitHub to clear the sidebar cache.
 
 ---
 
