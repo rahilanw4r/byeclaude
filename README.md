@@ -7,26 +7,40 @@
 
 **Remove Claude attribution from Git history and GitHub's Contributors graph.**
 
+ByeClaude is a simple, safe Python CLI that finds and removes `Co-authored-by: Claude` trailers (and optionally Claude-authored commits) from your GitHub repositories — with automatic verified backups and `--force-with-lease` safety.
+
 ---
 
 ## Install
+
+**Recommended (Linux, macOS, Windows):**
 
 ```bash
 pipx install byeclaude
 ```
 
-*(Also works with `uv tool install byeclaude` or `pip install byeclaude`.)*
+**Other options:**
 
-**Requirements:** Python 3.10+ and Git.
-*(Optional: install [GitHub CLI](https://cli.github.com/) and run `gh auth login`, or set `GITHUB_TOKEN`, if you want `--refresh` to flush GitHub's Contributors sidebar cache.)*
+```bash
+# Using uv
+uv tool install byeclaude
 
-To upgrade later:
+# Using pip (inside a virtual environment)
+pip install byeclaude
+```
+
+**Requirements:**
+- Python 3.10 or newer
+- Git installed and on your `PATH`
+- *(Optional)* [GitHub CLI](https://cli.github.com/) (`gh auth login`) or `GITHUB_TOKEN` if you want `--refresh` to flush GitHub's Contributors sidebar cache
+
+**Upgrade anytime:**
 
 ```bash
 byeclaude upgrade
 ```
 
-On Windows, if `byeclaude` isn't on your `PATH`, use `python -m byeclaude`.
+> **Windows tip:** If the `byeclaude` command isn't found after installing with `pip`, run `python -m byeclaude` instead.
 
 ---
 
@@ -36,7 +50,7 @@ On Windows, if `byeclaude` isn't on your `PATH`, use `python -m byeclaude`.
 # 1. Check a repo without changing anything
 byeclaude audit https://github.com/OWNER/REPO
 
-# 2. Preview what will be removed
+# 2. Preview what will be removed (dry run)
 byeclaude rewrite https://github.com/OWNER/REPO --dry-run
 
 # 3. Clean history, update tags, push safely, and flush GitHub's Contributors cache
@@ -49,7 +63,7 @@ byeclaude rewrite https://github.com/OWNER/REPO --include-tags --rewrite-author 
 byeclaude prevent
 ```
 
-You can also pass `OWNER/REPO` or a local folder path instead of a URL.
+You can pass a **full GitHub URL**, **`OWNER/REPO`**, or a **local folder path**.
 
 ---
 
@@ -58,10 +72,10 @@ You can also pass `OWNER/REPO` or a local folder path instead of a URL.
 | Command | What it does |
 | --- | --- |
 | `byeclaude audit [TARGET]` | Read-only scan for Claude co-author trailers and Claude-authored commits. |
-| `byeclaude rewrite [TARGET]` | Creates a verified backup, removes matching trailers, and asks before rewriting. Flags: `--dry-run`, `--include-tags`, `--rewrite-author`, `--publish`, `--refresh`, `--ref`, `--backup-dir`, `--remote`, `--yes`. |
-| `byeclaude refresh [TARGET]` | Flushes GitHub's cached Contributors sidebar by toggling the default branch via a temporary branch (adds no commits to `main`). |
-| `byeclaude verify [TARGET]` | Checks local history is clean. Add `--github` to check both GitHub `/contributors` and `/stats/contributors` APIs. |
-| `byeclaude publish [TARGET]` | Pushes rewritten refs using `--force-with-lease` (never overwrites concurrent collaborator pushes). |
+| `byeclaude rewrite [TARGET]` | Backs up your repo, removes matching trailers, and asks before rewriting. Flags: `--dry-run`, `--include-tags`, `--rewrite-author`, `--publish`, `--refresh`, `--ref`, `--backup-dir`, `--remote`, `--yes`. |
+| `byeclaude refresh [TARGET]` | Flushes GitHub's cached Contributors sidebar by cycling the default branch via a temporary branch (leaves zero extra commits on `main`). |
+| `byeclaude verify [TARGET]` | Checks local history is clean. Add `--github` to check both `/contributors` and `/stats/contributors` APIs. |
+| `byeclaude publish [TARGET]` | Pushes rewritten refs with `--force-with-lease` (never overwrites concurrent collaborator pushes). |
 | `byeclaude restore BUNDLE [REPO]` | Verifies a backup bundle and restores your original refs. |
 | `byeclaude prevent` | Sets `includeCoAuthoredBy: false` in `~/.claude/settings.json` (`--status`, `--undo`). |
 | `byeclaude upgrade` | Upgrades ByeClaude using `pipx`, `uv`, or `pip`. |
@@ -69,17 +83,29 @@ You can also pass `OWNER/REPO` or a local folder path instead of a URL.
 
 ---
 
-## Safety
+## Safety & recovery
 
-- **Targeted matching only:** removes structured `Co-authored-by: Claude <...@anthropic.com>` trailers — never touches ordinary mentions of Claude in commit messages or unrelated co-authors.
-- **Preserves your work:** file contents, timestamps, unrelated trailers, merge commits, and unaffected commit SHAs stay intact.
+- **Precise matching:** only removes structured `Co-authored-by: Claude <...@anthropic.com>` trailers — never touches ordinary mentions of Claude in commit messages or unrelated co-authors.
+- **Preserves your work:** file contents, timestamps, unrelated trailers, merge topology, and unaffected commit SHAs stay intact.
 - **Verified backup every time:** saved to `~/.byeclaude/backups/<repo>/` before any rewrite. Revert anytime with:
   ```bash
   byeclaude restore /path/to/backup.bundle /path/to/repo
   ```
-- **Safe defaults:** refuses dirty working trees and shallow clones, requires confirmation before rewriting/pushing, uses `--force-with-lease`, and never asks for tokens in CLI arguments.
+- **Safe defaults:** refuses dirty working trees and shallow clones, asks for confirmation before rewriting/pushing, uses `--force-with-lease`, and never asks for tokens in CLI arguments.
 
-> Rewriting Git history changes commit IDs. Only run this on repositories you own or administer, and coordinate with collaborators before publishing.
+> Rewriting Git history changes commit IDs. Only run ByeClaude on repositories you own or administer, and coordinate with collaborators before publishing.
+
+---
+
+## Contact, Feedback & Support
+
+Have a question, found a bug, or want to suggest an improvement? Open a [GitHub Issue](https://github.com/rahilanw4r/byeclaude/issues) or reach out directly:
+
+- **GitHub:** https://github.com/rahilanw4r
+- **X (Twitter):** https://x.com/RahilAnw4r
+- **LinkedIn:** https://www.linkedin.com/in/rahilanw4r
+- **Telegram:** https://t.me/RahilAnw4r
+- **Buy Me a Coffee:** https://buymeacoffee.com/rahilanwar
 
 ---
 
@@ -98,4 +124,4 @@ See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECUR
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Independent implementation, not a fork of Declaude.
+MIT License — see [LICENSE](LICENSE). Independent implementation, not a fork of Declaude.
