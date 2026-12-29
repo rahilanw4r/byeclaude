@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from rich.console import Console
+from rich.panel import Panel
 from rich.table import Table
 
 from byeclaude.models import (
@@ -209,3 +210,41 @@ def print_github_verification(
         console.print(f"[bold red]{label_prefix} ({label}):[/bold red] {result.details}")
     if show_cache_warning:
         console.print(f"[dim]{result.cache_warning}[/dim]")
+
+
+def print_completion_summary(
+    console: Console,
+    *,
+    target_name: str,
+    rewritten_count: int,
+    pushed_count: int,
+    refreshed: bool,
+    backup_path: str | None = None,
+) -> None:
+    """Display a clear, unmistakable success summary at the end of cleanup."""
+    lines = [
+        f"[bold green]Repository cleaned:[/bold green] {target_name}",
+        f"[green]•[/green] Commits rewritten: [bold]{rewritten_count}[/bold]",
+    ]
+    if pushed_count > 0:
+        lines.append(
+            f"[green]•[/green] Refs pushed to GitHub: [bold]{pushed_count}[/bold] "
+            "(with --force-with-lease)"
+        )
+    if refreshed:
+        lines.append(
+            "[green]•[/green] GitHub Contributors cache: [bold]flushed[/bold] "
+            "(recheck your repo page with Ctrl+Shift+R or Incognito)"
+        )
+    if backup_path:
+        lines.append(f"[green]•[/green] Backup saved: [dim]{backup_path}[/dim]")
+    lines.append("")
+    lines.append("[dim]Tip: run `byeclaude prevent` once to stop future Claude trailers.[/dim]")
+    console.print(
+        Panel(
+            "\n".join(lines),
+            title="[bold green]All done![/bold green]",
+            border_style="green",
+            expand=False,
+        )
+    )
