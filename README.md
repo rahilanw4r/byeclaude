@@ -124,3 +124,7 @@ See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECUR
 ## License
 
 MIT License — see [LICENSE](LICENSE). Independent implementation, not a fork of Declaude.
+
+---
+
+<p align="center">Built by <a href="https://github.com/rahilanw4r">Rahil Anwar</a> · <a href="https://github.com/rahilanw4r?tab=repositories">More projects</a></p>
