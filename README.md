@@ -1,4 +1,4 @@
-# ByeClaude
+<h1 align="center"><img src=".github/assets/header.svg" width="100%" alt="ByeClaude: Clean Claude credits from Git history" /></h1>
 
 [![PyPI](https://img.shields.io/pypi/v/byeclaude.svg)](https://pypi.org/project/byeclaude/)
 [![Python 3.10+](https://img.shields.io/pypi/pyversions/byeclaude.svg)](https://pypi.org/project/byeclaude/)
@@ -10,6 +10,19 @@
 ByeClaude is a safe, cross-platform Python CLI that finds and removes `Co-authored-by: Claude` trailers (and optionally Claude-authored commits) from your GitHub repositories — with automatic verified backups, `--force-with-lease` protection, and a clean GitHub cache flush.
 
 ---
+
+## Start here
+
+**Use it**
+
+Install from PyPI with `pip install byeclaude`, then follow "Quick start".
+
+**Get the code**
+
+```bash
+git clone https://github.com/rahilanw4r/byeclaude.git
+cd byeclaude
+```
 
 ## Install
 
@@ -125,6 +138,4 @@ See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECUR
 
 MIT License — see [LICENSE](LICENSE). Independent implementation, not a fork of Declaude.
 
----
-
-<p align="center">Built by <a href="https://github.com/rahilanw4r">Rahil Anwar</a> · <a href="https://github.com/rahilanw4r?tab=repositories">More projects</a></p>
+<p align="center"><img src=".github/assets/footer.svg" width="100%" alt="Made by Rahil Anwar" /></p>
